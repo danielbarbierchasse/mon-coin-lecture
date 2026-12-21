@@ -84,21 +84,15 @@
     </div>
 
     <!-- Navigation principale par onglets -->
-    <nav class="max-w-5xl mx-auto px-3 sm:px-6 flex gap-1.5 sm:gap-3 overflow-x-auto no-scrollbar pb-2">
-      <button id="tab-active" onclick="switchTab('active')" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
-        En cours / Emprunts
-      </button>
-      <button id="tab-library" onclick="switchTab('library')" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
-        Ma Bibliothèque
-      </button>
-      <button id="tab-wishlist" onclick="switchTab('wishlist')" class="tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
-        Liste d'envies
-      </button>
+    <nav class="hidden">
+      <button id="tab-active" onclick="switchTab('active')" class="tab-btn">En cours</button>
+      <button id="tab-library" onclick="switchTab('library')" class="tab-btn">Bibliothèque</button>
+      <button id="tab-wishlist" onclick="switchTab('wishlist')" class="tab-btn">Envies</button>
     </nav>
   </header>
 
   <!-- Contenu principal -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24">
     <div id="section-header" class="flex items-end justify-between gap-3 mb-3">
       <div>
         <h2 id="section-title" class="font-serif text-xl sm:text-2xl font-semibold">En cours / Emprunts</h2>
@@ -133,24 +127,48 @@
     </div>
   </main>
 
+  <!-- Barre de navigation inférieure (3 icônes) -->
+  <nav aria-label="Navigation principale" class="fixed bottom-0 inset-x-0 z-30 bg-charcoal/95 backdrop-blur border-t border-borderWarm">
+    <div class="max-w-md mx-auto px-3 py-1.5 grid grid-cols-3 gap-1">
+      <button id="bottom-tab-active" onclick="switchTab('active')" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>En cours</span>
+      </button>
+      <button id="bottom-tab-library" onclick="switchTab('library')" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+        </svg>
+        <span>Bibliothèque</span>
+      </button>
+      <button id="bottom-tab-wishlist" onclick="switchTab('wishlist')" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+        </svg>
+        <span>Envies</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Toast de notification -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2 rounded-xl bg-surface border border-amberAccent/50 text-ivory text-xs sm:text-sm shadow-xl"></div>
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2 rounded-xl bg-surface border border-amberAccent/50 text-ivory text-xs sm:text-sm shadow-xl"></div>
 
   <!-- Modale Ajout / Édition -->
   <div id="form-modal" class="fixed inset-0 z-40 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-surface border border-borderWarm w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-4 sm:p-6">
+    <div class="bg-surface border border-borderWarm w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 id="form-modal-title" class="font-serif text-lg sm:text-xl font-semibold">Ajouter un livre</h3>
-        <button onclick="closeFormModal()" class="p-1.5 rounded-lg text-muted hover:text-ivory">✕</button>
+        <button type="button" onclick="closeFormModal()" class="p-1.5 text-muted hover:text-ivory">✕</button>
       </div>
 
       <form id="book-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
-        <input type="hidden" id="f-id" />
+        <input id="f-id" type="hidden" />
 
-        <div class="p-3 rounded-xl bg-charcoal border border-borderWarm space-y-2">
+        <div class="p-3 rounded-xl bg-charcoal border border-borderWarm space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] uppercase tracking-wider text-amberAccent font-medium">1. Identification &amp; saisie assistée</span>
-            <button type="button" onclick="triggerLookup()" class="text-xs px-2.5 py-1 rounded-lg bg-amberAccent/15 text-amberAccent border border-amberAccent/30 hover:bg-amberAccent/25 transition">
+            <button type="button" onclick="triggerLookup(false)" class="text-xs px-2.5 py-1 rounded-lg bg-amberAccent/15 border border-amberAccent/40 text-amberAccent hover:bg-amberAccent/25 transition">
               Chercher (Titre / ISBN)
             </button>
           </div>
@@ -158,7 +176,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div class="sm:col-span-2">
               <label for="f-title" class="block text-xs text-muted mb-1">Titre du livre *</label>
-              <input id="f-title" type="text" required oninput="onTitleOrIsbnInput()" placeholder="Ex: Le Syndrome du spaghetti" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
+              <input id="f-title" type="text" required oninput="onTitleOrIsbnInput()" placeholder="Ex: L'Écume des jours" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
             </div>
             <div>
               <label for="f-isbn" class="block text-xs text-muted mb-1">ISBN (optionnel)</label>
@@ -176,7 +194,8 @@
             <div>
               <label for="f-status" class="block text-xs text-muted mb-1">Statut</label>
               <select id="f-status" onchange="onStatusChange()" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent">
-                <option value="borrowed">En cours (Emprunt)</option>
+                <option value="reading">En cours de lecture</option>
+                <option value="borrowed">Emprunté</option>
                 <option value="to_read">À lire (déjà chez moi)</option>
                 <option value="wishlist">Liste d'envies</option>
                 <option value="completed">Terminé</option>
@@ -325,6 +344,7 @@
     let formRating = 0;
     let formFavorite = false;
     let lookupTimer = null;
+    let lookupSeq = 0;
 
     function escapeHTML(str = '') {
       return String(str)
@@ -516,11 +536,11 @@
         return books.filter(b => {
           if (b.status === 'wishlist') return false;
           if (b.source === 'library' && !b.returned) return true;
-          return b.status === 'borrowed' || b.status === 'to_read';
+          return b.status === 'reading' || b.status === 'borrowed' || b.status === 'to_read';
         });
       }
       return books.filter(b => {
-        if (b.status === 'wishlist' || b.status === 'borrowed' || b.status === 'to_read') return false;
+        if (b.status === 'wishlist' || b.status === 'reading' || b.status === 'borrowed' || b.status === 'to_read') return false;
         if (b.source === 'library' && !b.returned) return false;
         return true;
       });
@@ -533,19 +553,29 @@
         wishlist: "Liste d'envies"
       };
       for (const key of Object.keys(map)) {
-        const btn = document.getElementById('tab-' + key);
         const active = currentTab === key;
-        btn.className = `tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition ${
-          active
-            ? 'bg-amberAccent/15 text-amberAccent border border-amberAccent/40'
-            : 'text-muted hover:text-ivory border border-transparent'
-        }`;
+        const topBtn = document.getElementById('tab-' + key);
+        if (topBtn) {
+          topBtn.className = `tab-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition ${
+            active
+              ? 'bg-amberAccent/15 text-amberAccent border border-amberAccent/40'
+              : 'text-muted hover:text-ivory border border-transparent'
+          }`;
+        }
+        const bottomBtn = document.getElementById('bottom-tab-' + key);
+        if (bottomBtn) {
+          bottomBtn.className = `flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition ${
+            active
+              ? 'bg-amberAccent/15 text-amberAccent border border-amberAccent/40'
+              : 'text-muted hover:text-ivory border border-transparent'
+          }`;
+        }
       }
       const list = getBooksForTab(currentTab);
       document.getElementById('section-title').textContent = map[currentTab];
       document.getElementById('section-subtitle').textContent =
         currentTab === 'active'
-          ? 'Emprunts actifs, livres à lire et rappels de retour.'
+          ? 'Lectures en cours, emprunts actifs et rappels de retour.'
           : currentTab === 'library'
           ? 'Livres lus, notes et coups de cœur.'
           : 'Idées de lectures à emprunter ou acheter.';
@@ -559,6 +589,8 @@
 
       if (currentTab === 'active') {
         items.push(
+          { id: 'reading', label: 'En cours de lecture' },
+          { id: 'borrowed', label: 'Emprunté' },
           { id: 'due_soon', label: 'À rendre bientôt' },
           { id: 'overdue', label: 'En retard' },
           { id: 'to_read', label: 'À lire' },
@@ -613,7 +645,9 @@
       }
 
       if (activeFilter !== 'all') {
-        if (activeFilter === 'due_soon') list = list.filter(b => { const d = daysUntil(b.dueDate); return d !== null && d >= 0 && d <= 5 && !b.returned; });
+        if (activeFilter === 'reading') list = list.filter(b => b.status === 'reading');
+        else if (activeFilter === 'borrowed') list = list.filter(b => b.status === 'borrowed' || (b.source === 'library' && !b.returned));
+        else if (activeFilter === 'due_soon') list = list.filter(b => { const d = daysUntil(b.dueDate); return d !== null && d >= 0 && d <= 5 && !b.returned; });
         else if (activeFilter === 'overdue') list = list.filter(b => { const d = daysUntil(b.dueDate); return d !== null && d < 0 && !b.returned; });
         else if (activeFilter === 'to_read') list = list.filter(b => b.status === 'to_read');
         else if (activeFilter === 'read_unreturned') list = list.filter(b => b.status === 'completed' && b.source === 'library' && !b.returned);
@@ -646,8 +680,9 @@
           else if (d <= 5) dueBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amberSoft text-amberAccent border border-amberAccent/40">${d === 0 ? "Aujourd'hui" : d + 'j'}</span>`;
           else dueBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sage/15 text-sage">${d}j</span>`;
         }
-
-        const statusPill = book.status === 'to_read'
+        const statusPill = book.status === 'reading'
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amberAccent/20 text-amberAccent">En cours</span>`
+          : book.status === 'to_read'
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-surfaceHover text-muted">À lire</span>`
           : (book.status === 'completed' && book.source === 'library' && !book.returned)
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sage/20 text-sage">Lu</span>`
@@ -916,10 +951,19 @@
     function onTitleOrIsbnInput() {
       updateFormCoverPreview();
       clearTimeout(lookupTimer);
+      const rawTitle = document.getElementById('f-title').value.trim();
+      const rawIsbn = document.getElementById('f-isbn').value.replace(/[^0-9Xx]/g, '').trim();
+      const hasValidIsbn = rawIsbn.length === 10 || rawIsbn.length === 13;
+      // Ne déclenche pas automatiquement tant que l'ISBN est incomplet (ex: "978")
+      if (!rawTitle && !hasValidIsbn) {
+        document.getElementById('lookup-suggestions').classList.add('hidden');
+        return;
+      }
       lookupTimer = setTimeout(() => triggerLookup(true), 450);
     }
 
     async function triggerLookup(silent = false) {
+      const seq = ++lookupSeq;
       const rawTitle = document.getElementById('f-title').value.trim();
       const rawIsbn = document.getElementById('f-isbn').value.replace(/[^0-9Xx]/g, '').trim();
       const box = document.getElementById('lookup-suggestions');
@@ -928,24 +972,16 @@
         return;
       }
 
-      const items = [];
-      try {
-        const query = rawIsbn ? `isbn:${encodeURIComponent(rawIsbn)}` : encodeURIComponent(rawTitle);
-        const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=5`);
-        const data = await res.json();
-        for (const it of (data.items || [])) {
-          const v = it.volumeInfo || {};
-          if (!v.title) continue;
-          items.push({
-            title: v.title,
-            author: (v.authors || []).join(', ') || 'Auteur inconnu',
-            coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
-            description: v.description || ''
-          });
-        }
-      } catch (_) {}
+      const hasValidIsbn = rawIsbn.length === 10 || rawIsbn.length === 13;
+      if (rawIsbn && !hasValidIsbn && !rawTitle) {
+        if (!silent) showToast('Saisis un ISBN à 10 ou 13 chiffres.');
+        return;
+      }
 
-      if (!items.length && rawIsbn) {
+      const items = [];
+
+      // 1. Recherche ISBN prioritaire si l'ISBN est complet
+      if (hasValidIsbn) {
         try {
           const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(rawIsbn)}&jscmd=data&format=json`);
           const data = await res.json();
@@ -954,14 +990,68 @@
             items.push({
               title: book.title,
               author: (book.authors || []).map(a => a.name).join(', ') || 'Auteur inconnu',
-              coverUrl: book.cover?.medium || book.cover?.large || '',
+              coverUrl: (book.cover?.medium || book.cover?.large || '').replace('http://', 'https://'),
               description: typeof book.notes === 'string' ? book.notes : ''
             });
           }
         } catch (_) {}
+
+        if (!items.length) {
+          try {
+            const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(rawIsbn)}&maxResults=5`);
+            const data = await res.json();
+            for (const it of (data.items || [])) {
+              const v = it.volumeInfo || {};
+              if (!v.title) continue;
+              items.push({
+                title: v.title,
+                author: (v.authors || []).join(', ') || 'Auteur inconnu',
+                coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
+                description: v.description || ''
+              });
+            }
+          } catch (_) {}
+        }
       }
 
+      // 2. Recherche par titre si aucun résultat ISBN ou si on cherche par titre
+      if (!items.length && rawTitle) {
+        try {
+          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent('intitle:' + rawTitle)}&maxResults=5`);
+          const data = await res.json();
+          for (const it of (data.items || [])) {
+            const v = it.volumeInfo || {};
+            if (!v.title) continue;
+            items.push({
+              title: v.title,
+              author: (v.authors || []).join(', ') || 'Auteur inconnu',
+              coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
+              description: v.description || ''
+            });
+          }
+        } catch (_) {}
+
+        if (!items.length) {
+          try {
+            const res = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(rawTitle)}&limit=5`);
+            const data = await res.json();
+            for (const doc of (data.docs || [])) {
+              if (!doc.title) continue;
+              items.push({
+                title: doc.title,
+                author: (doc.author_name || []).join(', ') || 'Auteur inconnu',
+                coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
+                description: ''
+              });
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (seq !== lookupSeq) return;
+
       if (!items.length) {
+        box.classList.add('hidden');
         if (!silent) showToast('Aucune correspondance trouvée.');
         return;
       }
