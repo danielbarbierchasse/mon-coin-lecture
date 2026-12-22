@@ -1082,6 +1082,7 @@
       const isLibrary = source === 'library' && !isLent;
       const showDue = isLibrary && status !== 'completed' && status !== 'abandoned';
       const returnedChecked = document.getElementById('f-returned')?.checked;
+      document.getElementById('f-lent-wrap')?.classList.toggle('hidden', !isLent);
       document.getElementById('f-borrowed-date-wrap').classList.toggle('hidden', !isLibrary);
       document.getElementById('f-due-date-wrap').classList.toggle('hidden', !showDue);
       document.getElementById('f-returned-wrap').classList.toggle('hidden', !isLibrary);
