@@ -82,7 +82,7 @@
     }
     .book-cover-wrap {
       position: relative;
-      aspect-ratio: 2 / 3;
+      aspect-ratio: 4 / 3;
       border-radius: 4px 10px 10px 4px;
       overflow: hidden;
       box-shadow:
@@ -379,6 +379,11 @@
     <div id="detail-content" class="bg-surface border border-borderWarm w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6"></div>
   </div>
 
+  <!-- Menu d'actions rapides (appui long / clic droit) -->
+  <div id="quick-actions-modal" onclick="if(event.target===this) closeQuickActions()" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="quick-actions-content" class="bg-surface border border-borderWarm w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-5 space-y-4"></div>
+  </div>
+
   <!-- Modale Scanner ISBN -->
   <div id="scanner-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface border border-borderWarm w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
@@ -420,6 +425,10 @@
     let scannerStream = null;
     let scannerRafId = null;
     let scannerActive = false;
+    let longPressTimer = null;
+    let longPressTriggered = false;
+    let quickActionBookId = null;
+    let confirmDeleteBookId = null;
 
     function escapeHTML(str = '') {
       return String(str)
@@ -802,8 +811,16 @@
         }
 
         return `
-          <article onclick="openDetailModal('${book.id}')" class="book-card group bg-surface hover:bg-surfaceHover border border-borderWarm p-1.5 pl-2 sm:p-2 sm:pl-2.5 flex flex-col cursor-pointer">
-            <div class="book-cover-wrap w-full mb-1.5">
+          <article
+            data-book-id="${book.id}"
+            ontouchstart="startLongPress('${book.id}')"
+            ontouchend="cancelLongPress()"
+            ontouchmove="cancelLongPress()"
+            ontouchcancel="cancelLongPress()"
+            oncontextmenu="event.preventDefault();openQuickActions('${book.id}')"
+            onclick="handleCardClick('${book.id}')"
+            class="book-card group bg-surface hover:bg-surfaceHover border border-borderWarm p-1 pl-1.5 sm:p-1.5 sm:pl-2 flex flex-col cursor-pointer select-none">
+            <div class="book-cover-wrap w-full mb-1">
               ${renderCoverHTML(book, true)}
               ${(dueBadge || statusPill) ? `
                 <div class="absolute top-1 left-1 right-1 flex flex-wrap gap-0.5 z-10">
@@ -812,8 +829,8 @@
                 </div>` : ''}
             </div>
             <div class="min-w-0 flex-1 flex flex-col">
-              <h3 class="font-serif text-[11px] sm:text-xs font-semibold leading-tight line-clamp-2 group-hover:text-amberAccent transition">${escapeHTML(book.title)}</h3>
-              <p class="text-[10px] text-muted truncate mt-0.5">${escapeHTML(book.author)}</p>
+              <h3 class="font-serif text-[11px] sm:text-xs font-semibold leading-tight line-clamp-1 group-hover:text-amberAccent transition">${escapeHTML(book.title)}</h3>
+              <p class="text-[10px] text-muted truncate">${escapeHTML(book.author)}</p>
               <div class="mt-auto pt-1">${actions}</div>
             </div>
           </article>`;
@@ -1304,6 +1321,121 @@
 
     function closeDetailModal() {
       document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function startLongPress(id) {
+      longPressTriggered = false;
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        if (navigator.vibrate) navigator.vibrate(25);
+        openQuickActions(id);
+      }, 480);
+    }
+
+    function cancelLongPress() {
+      clearTimeout(longPressTimer);
+    }
+
+    function handleCardClick(id) {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        return;
+      }
+      openDetailModal(id);
+    }
+
+    function openQuickActions(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      quickActionBookId = id;
+      confirmDeleteBookId = null;
+      const statuses = [
+        { id: 'reading', label: 'En cours de lecture' },
+        { id: 'borrowed', label: 'Emprunté' },
+        { id: 'to_read', label: 'À lire (chez moi)' },
+        { id: 'wishlist', label: "Liste d'envies" },
+        { id: 'completed', label: 'Terminé' },
+        { id: 'lent', label: 'Prêté à un proche' },
+        { id: 'abandoned', label: 'Abandonné' }
+      ];
+      document.getElementById('quick-actions-content').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="font-serif text-base font-semibold truncate">${escapeHTML(b.title)}</h3>
+            <p class="text-xs text-muted truncate">${escapeHTML(b.author)}</p>
+          </div>
+          <button type="button" onclick="closeQuickActions()" class="p-1 text-muted hover:text-ivory" aria-label="Fermer">✕</button>
+        </div>
+        <div class="space-y-1.5">
+          <p class="text-[11px] uppercase tracking-wider text-muted font-medium">Changer le statut</p>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${statuses.map(s => {
+              const active = b.status === s.id;
+              return `<button type="button" onclick="quickChangeStatus('${b.id}','${s.id}')" class="px-2.5 py-2 rounded-xl text-xs border text-left truncate transition ${
+                active
+                  ? 'bg-amberAccent/20 border-amberAccent text-amberAccent font-medium'
+                  : 'bg-charcoal border-borderWarm text-ivory hover:border-amberAccent/60'
+              }">${active ? '✓ ' : ''}${escapeHTML(s.label)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="pt-2 border-t border-borderWarm flex gap-2">
+          <button type="button" id="btn-quick-delete" onclick="quickDeleteBook('${b.id}')" class="flex-1 py-2.5 rounded-xl bg-crimsonSoft/15 border border-crimsonSoft/40 text-crimsonSoft text-xs font-medium hover:bg-crimsonSoft/25 transition">
+            Supprimer le livre
+          </button>
+          <button type="button" onclick="closeQuickActions()" class="px-4 py-2.5 rounded-xl bg-charcoal border border-borderWarm text-xs text-muted hover:text-ivory transition">
+            Fermer
+          </button>
+        </div>
+      `;
+      document.getElementById('quick-actions-modal').classList.remove('hidden');
+    }
+
+    function closeQuickActions() {
+      confirmDeleteBookId = null;
+      quickActionBookId = null;
+      document.getElementById('quick-actions-modal').classList.add('hidden');
+    }
+
+    function quickChangeStatus(id, newStatus) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      b.status = newStatus;
+      if (newStatus === 'borrowed') {
+        b.source = 'library';
+        b.returned = false;
+        if (!b.borrowedDate) b.borrowedDate = todayISO();
+        if (!b.dueDate) b.dueDate = addDaysISO(b.borrowedDate, 28);
+      } else if (newStatus === 'completed' || newStatus === 'abandoned') {
+        if (b.source === 'personal') b.returned = true;
+      } else if (newStatus === 'lent') {
+        b.source = 'personal';
+        b.returned = true;
+        if (!b.lentDate) b.lentDate = todayISO();
+      }
+      saveBooks();
+      closeQuickActions();
+      renderApp();
+      showToast('Statut mis à jour.');
+    }
+
+    function quickDeleteBook(id) {
+      if (confirmDeleteBookId !== id) {
+        confirmDeleteBookId = id;
+        const btn = document.getElementById('btn-quick-delete');
+        if (btn) {
+          btn.textContent = 'Confirmer la suppression';
+          btn.classList.add('bg-crimsonSoft', 'text-charcoal');
+          btn.classList.remove('bg-crimsonSoft/15', 'text-crimsonSoft');
+        }
+        return;
+      }
+      books = books.filter(x => x.id !== id);
+      saveBooks();
+      closeQuickActions();
+      renderApp();
+      showToast('Livre supprimé.');
     }
 
     async function openIsbnScanner() {
