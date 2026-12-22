@@ -82,7 +82,7 @@
     }
     .book-cover-wrap {
       position: relative;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 3 / 4;
       border-radius: 4px 10px 10px 4px;
       overflow: hidden;
       box-shadow:
@@ -163,7 +163,7 @@
     <div id="filters-bar" class="flex flex-wrap gap-1.5 sm:gap-2 mb-4"></div>
 
     <!-- Grille de tuiles compactes façon bibliothèque -->
-    <div id="books-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+    <div id="books-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-4"></div>
 
     <!-- État vide -->
     <div id="empty-state" class="hidden text-center py-14 px-4 rounded-2xl bg-surface border border-borderWarm">
@@ -219,43 +219,46 @@
         <div class="p-3 rounded-xl bg-charcoal border border-borderWarm space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] uppercase tracking-wider text-amberAccent font-medium">1. Identification &amp; saisie assistée</span>
-            <button type="button" onclick="triggerLookup(false)" class="text-xs px-2.5 py-1 rounded-lg bg-amberAccent/15 border border-amberAccent/40 text-amberAccent hover:bg-amberAccent/25 transition">
-              Chercher (Titre / ISBN)
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div class="sm:col-span-2">
-              <label for="f-title" class="block text-xs text-muted mb-1">Titre du livre *</label>
-              <input id="f-title" type="text" required oninput="onTitleOrIsbnInput()" placeholder="Ex: L'Écume des jours" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
-            </div>
-            <div>
-              <label for="f-isbn" class="block text-xs text-muted mb-1">ISBN (optionnel)</label>
-              <div class="flex gap-1.5">
-                <input id="f-isbn" type="text" oninput="onTitleOrIsbnInput()" placeholder="978..." class="w-full min-w-0 bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
-                <button type="button" onclick="openIsbnScanner()" title="Scanner un code-barres ISBN" aria-label="Scanner un code-barres ISBN" class="shrink-0 px-2.5 rounded-xl bg-surface border border-borderWarm text-amberAccent hover:border-amberAccent hover:bg-surfaceHover transition flex items-center justify-center">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                </button>
-              </div>
+            <div class="flex items-center gap-1.5">
+              <a id="form-portal-link" href="#" onclick="handleFormPortalClick(event)" class="text-xs px-2.5 py-1 rounded-lg bg-surface border border-borderWarm text-muted hover:text-ivory transition">
+                Portail biblio ↗
+              </a>
+              <button type="button" onclick="triggerLookup(false)" class="text-xs px-2.5 py-1 rounded-lg bg-amberAccent/15 border border-amberAccent/40 text-amberAccent hover:bg-amberAccent/25 transition">
+                Chercher (Titre / ISBN)
+              </button>
             </div>
           </div>
-
-          <div id="lookup-suggestions" class="hidden space-y-1 pt-1"></div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="f-title" class="text-xs text-muted">Titre *</label>
+                <button type="button" onclick="swapTitleAndAuthor()" class="text-[11px] text-amberAccent hover:underline">⇄ Inverser</button>
+              </div>
+              <input id="f-title" type="text" required oninput="onTitleOrIsbnInput()" placeholder="Titre du livre" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
+            </div>
+            <div>
               <label for="f-author" class="block text-xs text-muted mb-1">Auteur *</label>
-              <input id="f-author" type="text" required placeholder="Ex: Boris Vian" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
+              <input id="f-author" type="text" required placeholder="Prénom Nom" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="f-isbn" class="block text-xs text-muted mb-1">ISBN / EAN</label>
+              <div class="flex gap-1.5">
+                <input id="f-isbn" type="text" oninput="onTitleOrIsbnInput()" placeholder="978..." class="flex-1 min-w-0 bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
+                <button type="button" onclick="openIsbnScanner()" class="px-2.5 py-2 rounded-xl bg-surface border border-borderWarm text-xs text-amberAccent hover:border-amberAccent shrink-0 transition">
+                  Scanner
+                </button>
+              </div>
             </div>
             <div>
               <label for="f-status" class="block text-xs text-muted mb-1">Statut</label>
-              <select id="f-status" onchange="onStatusChange()" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent">
-                <option value="reading">En cours de lecture</option>
+              <select id="f-status" onchange="onSourceOrStatusChange()" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent">
                 <option value="borrowed">Emprunté</option>
-                <option value="to_read">À lire (déjà chez moi)</option>
+                <option value="reading">En cours de lecture</option>
+                <option value="to_read">À lire (chez moi)</option>
                 <option value="wishlist">Liste d'envies</option>
                 <option value="completed">Terminé</option>
                 <option value="lent">Prêté à un proche</option>
@@ -263,6 +266,8 @@
               </select>
             </div>
           </div>
+
+          <div id="lookup-suggestions" class="hidden space-y-1"></div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
@@ -307,13 +312,22 @@
               <button type="button" onclick="searchBookCovers()" class="text-xs px-2.5 py-1 rounded-lg bg-surface border border-borderWarm text-ivory hover:border-amberAccent transition">
                 Rechercher la couverture
               </button>
+              <button type="button" onclick="pasteCoverFromClipboard()" class="text-xs px-2.5 py-1 rounded-lg bg-surface border border-borderWarm text-amberAccent hover:border-amberAccent transition">
+                Coller
+              </button>
               <label class="text-xs px-2.5 py-1 rounded-lg bg-surface border border-borderWarm text-muted hover:text-ivory cursor-pointer transition">
                 Photo / Fichier
                 <input type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden" />
               </label>
               <button type="button" onclick="clearCover()" class="text-xs px-2 py-1 text-muted hover:text-crimsonSoft">Retirer</button>
             </div>
-            <input id="f-cover-url" type="text" oninput="updateFormCoverPreview()" placeholder="URL de jaquette (optionnel)" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-1.5 text-xs text-ivory focus:outline-none focus:border-amberAccent" />
+            <input id="f-cover-url" type="text" oninput="updateFormCoverPreview()" onpaste="handleCoverPaste(event)" placeholder="URL de jaquette ou Ctrl+V / Coller image" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-1.5 text-xs text-ivory focus:outline-none focus:border-amberAccent" />
+            <div class="flex items-center justify-between gap-2">
+              <p id="ocr-status" class="text-[11px] text-muted truncate">Lecture auto titre/auteur activée au collage d'image.</p>
+              <button type="button" onclick="extractBookInfoFromCover(document.getElementById('f-cover-url').value.trim())" class="text-[11px] text-amberAccent hover:underline shrink-0">
+                Relire jaquette
+              </button>
+            </div>
             <div id="cover-results" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
           </div>
         </div>
@@ -404,8 +418,64 @@
     </div>
   </div>
 
+  <!-- Modale Paramètres & Bibliothèque physique -->
+  <div id="settings-modal" onclick="if(event.target===this) closeSettingsModal()" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface border border-borderWarm w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-lg sm:text-xl font-semibold">Paramètres &amp; sauvegarde</h3>
+        <button type="button" onclick="closeSettingsModal()" class="p-1.5 text-muted hover:text-ivory">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-charcoal border border-borderWarm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] uppercase tracking-wider text-amberAccent font-medium">Ma bibliothèque physique</span>
+          <a id="settings-account-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-xs px-2.5 py-1 rounded-lg bg-amberAccent/15 border border-amberAccent/40 text-amberAccent hover:bg-amberAccent/25 transition">
+            Compte lecteur ↗
+          </a>
+        </div>
+        <div>
+          <label for="s-lib-name" class="block text-xs text-muted mb-1">Nom du réseau / bibliothèque</label>
+          <input id="s-lib-name" type="text" placeholder="Ex: Bibliothèques Réseau Trente et +" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent" />
+        </div>
+        <div>
+          <label for="s-lib-search-url" class="block text-xs text-muted mb-1">URL de recherche catalogue (avec <code class="text-ivory">{query}</code>)</label>
+          <input id="s-lib-search-url" type="url" placeholder="https://.../search?q={query}" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-xs text-ivory focus:outline-none focus:border-amberAccent" />
+        </div>
+        <div>
+          <label for="s-lib-account-url" class="block text-xs text-muted mb-1">URL du compte lecteur / prolongations</label>
+          <input id="s-lib-account-url" type="url" placeholder="https://..." class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-xs text-ivory focus:outline-none focus:border-amberAccent" />
+        </div>
+        <div class="flex justify-end">
+          <button type="button" onclick="saveLibrarySettings()" class="px-4 py-1.5 rounded-xl bg-amberAccent text-charcoal text-xs font-medium hover:brightness-110 transition">
+            Enregistrer le portail
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-charcoal border border-borderWarm space-y-2.5">
+        <span class="block text-[11px] uppercase tracking-wider text-amberAccent font-medium">Sauvegarde locale (JSON)</span>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportJSON()" class="px-3.5 py-2 rounded-xl bg-surface border border-borderWarm text-xs text-ivory hover:border-amberAccent transition">Exporter JSON</button>
+          <label class="px-3.5 py-2 rounded-xl bg-surface border border-borderWarm text-xs text-ivory hover:border-amberAccent cursor-pointer transition">
+            Importer JSON
+            <input type="file" accept="application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl bg-crimsonSoft/15 border border-crimsonSoft/40 text-xs text-crimsonSoft hover:bg-crimsonSoft/25 transition">
+            Restaurer la démo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'mon_coin_lecture_v1';
+    const LIBRARY_SETTINGS_KEY = 'mon_coin_lecture_library_v1';
+    const DEFAULT_LIBRARY_SETTINGS = {
+      name: 'Bibliothèques Réseau Trente et +',
+      searchUrl: '',
+      accountUrl: ''
+    };
     const SUGGESTED_TAGS = ['Roman', 'Thriller/policier', 'Polar', 'Feel-good', 'Classique', 'Essai', 'SF/Fantasy'];
     const SPINE_PALETTES = [
       ['#2B3A34', '#E6DEC8'],
@@ -429,6 +499,7 @@
     let longPressTriggered = false;
     let quickActionBookId = null;
     let confirmDeleteBookId = null;
+    let tesseractPromise = null;
 
     function escapeHTML(str = '') {
       return String(str)
@@ -903,8 +974,11 @@
       document.getElementById('f-due-date').value = addDaysISO(today, 28);
       document.getElementById('f-lent-to').value = '';
       document.getElementById('f-lent-date').value = today;
-      document.getElementById('lookup-suggestions').classList.add('hidden');
-      document.getElementById('lookup-suggestions').innerHTML = '';
+      const lookupBox = document.getElementById('lookup-suggestions');
+      if (lookupBox) {
+        lookupBox.classList.add('hidden');
+        lookupBox.innerHTML = '';
+      }
       document.getElementById('cover-results').innerHTML = '';
       document.getElementById('btn-delete-book').classList.add('hidden');
       formRating = 0;
@@ -914,6 +988,7 @@
       renderStarPicker();
       renderFormFavorite();
       renderTagSuggestions();
+      syncFormPortalLink();
       document.getElementById('form-modal').classList.remove('hidden');
     }
 
@@ -937,7 +1012,8 @@
       document.getElementById('f-tags').value = (b.tags || []).join(', ');
       document.getElementById('f-format').value = b.format || '';
       document.getElementById('f-notes').value = b.notes || '';
-      document.getElementById('lookup-suggestions').classList.add('hidden');
+      const lookupBox = document.getElementById('lookup-suggestions');
+      if (lookupBox) lookupBox.classList.add('hidden');
       document.getElementById('cover-results').innerHTML = '';
       document.getElementById('btn-delete-book').classList.remove('hidden');
       formRating = b.rating || 0;
@@ -947,7 +1023,39 @@
       renderStarPicker();
       renderFormFavorite();
       renderTagSuggestions();
+      syncFormPortalLink();
       document.getElementById('form-modal').classList.remove('hidden');
+    }
+
+    function syncFormPortalLink() {
+      const link = document.getElementById('form-portal-link');
+      if (!link) return;
+      const s = getLibrarySettings();
+      const query = encodeURIComponent((document.getElementById('f-title')?.value || document.getElementById('f-isbn')?.value || '').trim());
+      const url = s.searchUrl
+        ? (s.searchUrl.includes('{query}') ? s.searchUrl.replace(/\{query\}/g, query) : `${s.searchUrl}${s.searchUrl.includes('?') ? '&' : '?'}q=${query}`)
+        : (s.accountUrl || '');
+      if (url) {
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.dataset.configured = '1';
+      } else {
+        link.href = '#';
+        link.removeAttribute('target');
+        link.removeAttribute('rel');
+        link.dataset.configured = '0';
+      }
+    }
+
+    function handleFormPortalClick(event) {
+      const link = event.currentTarget;
+      if (link.dataset.configured !== '1') {
+        event.preventDefault();
+        closeFormModal();
+        openSettingsModal();
+        showToast('Renseigne d’abord l’URL de ta bibliothèque.');
+      }
     }
 
     function closeFormModal() {
@@ -959,8 +1067,11 @@
     }
 
     function onSourceOrStatusChange() {
-      const source = document.getElementById('f-source').value;
-      const status = document.getElementById('f-status').value;
+      const sourceEl = document.getElementById('f-source');
+      const statusEl = document.getElementById('f-status');
+      if (!sourceEl || !statusEl) return;
+      const source = sourceEl.value;
+      const status = statusEl.value;
       const isLent = status === 'lent';
       const isLibrary = source === 'library' && !isLent;
       document.getElementById('f-borrowed-date-wrap').classList.toggle('hidden', !isLibrary);
@@ -968,7 +1079,7 @@
       document.getElementById('f-returned-wrap').classList.toggle('hidden', !isLibrary);
       document.getElementById('f-lent-wrap').classList.toggle('hidden', !isLent);
       if (isLent) {
-        document.getElementById('f-source').value = 'personal';
+        sourceEl.value = 'personal';
         document.getElementById('f-returned').checked = true;
       } else if (!isLibrary) {
         document.getElementById('f-returned').checked = true;
@@ -1007,241 +1118,193 @@
       reader.readAsDataURL(file);
     }
 
-    function renderStarPicker() {
-      const picker = document.getElementById('star-picker');
-      if (!picker) return;
-      picker.innerHTML = [1, 2, 3, 4, 5].map(n => `
-        <button type="button" onclick="formRating=${n};renderStarPicker();" class="text-lg leading-none ${n <= formRating ? 'text-amberAccent' : 'text-muted/40'} hover:scale-110 transition" aria-label="Note ${n}">★</button>
-      `).join('');
+    function applyPastedImageBlob(blob) {
+      if (!blob || !blob.type.startsWith('image/')) return false;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('f-cover-url').value = reader.result;
+        updateFormCoverPreview();
+        showToast('Jaquette collée.');
+        extractBookInfoFromCover(reader.result);
+      };
+      reader.readAsDataURL(blob);
+      return true;
     }
 
-    function toggleFormFavorite() {
-      formFavorite = !formFavorite;
-      renderFormFavorite();
-    }
-
-    function renderFormFavorite() {
-      const btn = document.getElementById('btn-form-favorite');
-      if (!btn) return;
-      btn.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs transition ${
-        formFavorite
-          ? 'bg-heartRed/15 border-heartRed/50 text-heartRed'
-          : 'border-borderWarm text-muted hover:text-ivory'
-      }`;
-      btn.innerHTML = `<span>${formFavorite ? '♥' : '♡'}</span><span>Coup de cœur</span>`;
-    }
-
-    function renderTagSuggestions() {
-      const menu = document.getElementById('quick-tag-menu');
-      const input = document.getElementById('f-tags');
-      if (!menu || !input) return;
-      const currentNorms = new Set(
-        input.value.split(',').map(t => normalizeTag(t)).filter(Boolean)
-      );
-      menu.innerHTML = SUGGESTED_TAGS.map(tag => {
-        const selected = currentNorms.has(normalizeTag(tag));
-        return `
-          <button type="button" onclick="toggleQuickTag('${escapeHTML(tag)}')" class="w-full text-left px-3 py-1.5 rounded-lg text-xs flex items-center justify-between transition ${
-            selected
-              ? 'bg-amberAccent/20 text-amberAccent font-medium'
-              : 'text-ivory hover:bg-surface'
-          }">
-            <span>${escapeHTML(tag)}</span>
-            <span>${selected ? '✓' : '+'}</span>
-          </button>`;
-      }).join('');
-    }
-
-    function toggleQuickTagMenu(event) {
-      event?.stopPropagation();
-      const menu = document.getElementById('quick-tag-menu');
-      if (!menu) return;
-      renderTagSuggestions();
-      menu.classList.toggle('hidden');
-    }
-
-    function toggleQuickTag(tag) {
-      const input = document.getElementById('f-tags');
-      const parts = input.value.split(',').map(t => t.trim()).filter(Boolean);
-      const idx = parts.findIndex(t => normalizeTag(t) === normalizeTag(tag));
-      if (idx >= 0) parts.splice(idx, 1);
-      else parts.push(tag);
-      input.value = parts.join(', ');
-      renderTagSuggestions();
-    }
-
-    document.addEventListener('click', (e) => {
-      const menu = document.getElementById('quick-tag-menu');
-      if (!menu || menu.classList.contains('hidden')) return;
-      if (!e.target.closest('#quick-tag-menu') && !e.target.closest('[aria-label="Choisir un genre"]')) {
-        menu.classList.add('hidden');
-      }
-    });
-
-    function onTitleOrIsbnInput() {
-      updateFormCoverPreview();
-      clearTimeout(lookupTimer);
-      const rawTitle = document.getElementById('f-title').value.trim();
-      const rawIsbn = document.getElementById('f-isbn').value.replace(/[^0-9Xx]/g, '').trim();
-      const hasValidIsbn = rawIsbn.length === 10 || rawIsbn.length === 13;
-      // Ne déclenche pas automatiquement tant que l'ISBN est incomplet (ex: "978")
-      if (!rawTitle && !hasValidIsbn) {
-        document.getElementById('lookup-suggestions').classList.add('hidden');
-        return;
-      }
-      lookupTimer = setTimeout(() => triggerLookup(true), 450);
-    }
-
-    async function triggerLookup(silent = false) {
-      const seq = ++lookupSeq;
-      const rawTitle = document.getElementById('f-title').value.trim();
-      const rawIsbn = document.getElementById('f-isbn').value.replace(/[^0-9Xx]/g, '').trim();
-      const box = document.getElementById('lookup-suggestions');
-      if (!rawTitle && !rawIsbn) {
-        box.classList.add('hidden');
-        return;
-      }
-
-      const hasValidIsbn = rawIsbn.length === 10 || rawIsbn.length === 13;
-      if (rawIsbn && !hasValidIsbn && !rawTitle) {
-        if (!silent) showToast('Saisis un ISBN à 10 ou 13 chiffres.');
-        return;
-      }
-
-      const items = [];
-
-      // 1. Recherche ISBN prioritaire si l'ISBN est complet
-      if (hasValidIsbn) {
-        try {
-          const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(rawIsbn)}&jscmd=data&format=json`);
-          const data = await res.json();
-          const book = data['ISBN:' + rawIsbn];
-          if (book?.title) {
-            items.push({
-              title: book.title,
-              author: (book.authors || []).map(a => a.name).join(', ') || 'Auteur inconnu',
-              coverUrl: (book.cover?.medium || book.cover?.large || '').replace('http://', 'https://'),
-              description: typeof book.notes === 'string' ? book.notes : ''
-            });
+    function handleCoverPaste(e) {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file && applyPastedImageBlob(file)) {
+            e.preventDefault();
+            return;
           }
-        } catch (_) {}
-
-        if (!items.length) {
-          try {
-            const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(rawIsbn)}&maxResults=5`);
-            const data = await res.json();
-            for (const it of (data.items || [])) {
-              const v = it.volumeInfo || {};
-              if (!v.title) continue;
-              items.push({
-                title: v.title,
-                author: (v.authors || []).join(', ') || 'Auteur inconnu',
-                coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
-                description: v.description || ''
-              });
-            }
-          } catch (_) {}
         }
       }
+    }
 
-      // 2. Recherche par titre si aucun résultat ISBN ou si on cherche par titre
-      if (!items.length && rawTitle) {
-        try {
-          const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent('intitle:' + rawTitle)}&maxResults=5`);
-          const data = await res.json();
-          for (const it of (data.items || [])) {
-            const v = it.volumeInfo || {};
-            if (!v.title) continue;
-            items.push({
-              title: v.title,
-              author: (v.authors || []).join(', ') || 'Auteur inconnu',
-              coverUrl: (v.imageLinks?.thumbnail || '').replace('http://', 'https://'),
-              description: v.description || ''
-            });
-          }
-        } catch (_) {}
-
-        if (!items.length) {
-          try {
-            const res = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(rawTitle)}&limit=5`);
-            const data = await res.json();
-            for (const doc of (data.docs || [])) {
-              if (!doc.title) continue;
-              items.push({
-                title: doc.title,
-                author: (doc.author_name || []).join(', ') || 'Auteur inconnu',
-                coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
-                description: ''
-              });
-            }
-          } catch (_) {}
-        }
-      }
-
-      if (seq !== lookupSeq) return;
-
-      if (!items.length) {
-        box.classList.add('hidden');
-        if (!silent) showToast('Aucune correspondance trouvée.');
+    async function pasteCoverFromClipboard() {
+      if (!navigator.clipboard?.read) {
+        showToast('Utilise Ctrl+V ou appuie longuement dans le champ URL.');
         return;
       }
-
-      box.innerHTML = items.map((it, i) => `
-        <button type="button" data-lookup='${escapeHTML(JSON.stringify(it))}' onclick="applyLookupItem(${i})" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-surface hover:bg-surfaceHover border border-borderWarm text-xs flex items-center justify-between gap-2 transition">
-          <span class="truncate"><strong class="text-ivory">${escapeHTML(it.title)}</strong> <span class="text-muted">— ${escapeHTML(it.author)}</span></span>
-          <span class="text-amberAccent shrink-0">Utiliser</span>
-        </button>
-      `).join('');
-      box.classList.remove('hidden');
-    }
-
-    function openQuickTagDropdown() {
-      toggleQuickTagMenu();
-    }
-
-    function applyLookupItem(index) {
-      const box = document.getElementById('lookup-suggestions');
-      const btn = box.querySelectorAll('button')[index];
-      if (!btn) return;
-      const item = JSON.parse(btn.dataset.lookup);
-      document.getElementById('f-title').value = item.title;
-      document.getElementById('f-author').value = item.author;
-      if (item.coverUrl) document.getElementById('f-cover-url').value = item.coverUrl;
-      const notes = document.getElementById('f-notes');
-      if (!notes.value.trim() && item.description) {
-        notes.value = item.description.slice(0, 320);
-      }
-      updateFormCoverPreview();
-      box.classList.add('hidden');
-      showToast('Infos pré-remplies.');
-    }
-
-    async function searchBookCovers() {
-      const title = document.getElementById('f-title').value.trim();
-      const author = document.getElementById('f-author').value.trim();
-      const results = document.getElementById('cover-results');
-      if (!title) {
-        showToast('Saisis d’abord un titre.');
-        return;
-      }
-      results.innerHTML = `<span class="text-[11px] text-muted">Recherche…</span>`;
       try {
-        const q = `${title} ${author}`.trim();
-        const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=6`);
-        const data = await res.json();
-        const urls = [...new Set((data.items || [])
-          .map(i => (i.volumeInfo?.imageLinks?.thumbnail || '').replace('http://', 'https://'))
-          .filter(Boolean))];
-        if (!urls.length) {
-          results.innerHTML = `<span class="text-[11px] text-muted">Aucune jaquette trouvée.</span>`;
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            if (applyPastedImageBlob(blob)) return;
+          }
+        }
+        const text = await navigator.clipboard.readText?.();
+        if (text && /^https?:\/\//i.test(text.trim())) {
+          document.getElementById('f-cover-url').value = text.trim();
+          updateFormCoverPreview();
+          showToast('URL de jaquette collée.');
+          extractBookInfoFromCover(text.trim());
           return;
         }
-        results.innerHTML = urls.map(u => `
-          <button type="button" onclick="document.getElementById('f-cover-url').value='${escapeHTML(u)}';updateFormCoverPreview();" class="w-9 h-13 rounded overflow-hidden border border-borderWarm hover:border-amberAccent shrink-0">
-            <img src="${escapeHTML(u)}" class="w-full h-full object-cover" />
-          </button>`).join('');
-      } catch (e) {
-        results.innerHTML = `<span class="text-[11px] text-muted">Erreur de recherche.</span>`;
+        showToast('Aucune image trouvée dans le presse-papiers.');
+      } catch {
+        showToast('Autorisation presse-papiers refusée (essaie Ctrl+V / Coller dans le champ).');
+      }
+    }
+
+    function loadTesseractScript() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (tesseractPromise) return tesseractPromise;
+      tesseractPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        script.async = true;
+        script.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract unavailable')));
+        script.onerror = () => reject(new Error('Tesseract load failed'));
+        document.head.appendChild(script);
+      });
+      return tesseractPromise;
+    }
+
+    function parseTitleAndAuthorFromOCR(rawText = '') {
+      const noiseWords = /^(roman|collection|pocket|folio|points|poche|edition|éditions|editions|best-seller|bestseller|nouveaute|nouveauté|prix|grand prix|livre|de poche|nrf|gallimard|flammarion|grasset|albin michel|j'ai lu|babel|actes sud|mazarine)$/i;
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(l => l.replace(/[^A-Za-zÀ-ÿ0-9'’\-–—:.,!? ]+/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(l => l.length >= 2 && !noiseWords.test(l));
+
+      if (!lines.length) return { title: '', author: '', isbn: '' };
+
+      const isbnMatch = rawText.replace(/[^0-9Xx]/g, '').match(/(97[89][0-9]{10}|[0-9]{9}[0-9Xx])/);
+      const isbn = isbnMatch ? isbnMatch[0] : '';
+
+      // Détection d'un auteur explicite (ex. "par ...", "de ...", ou "Prénom Nom" / "PRÉNOM NOM")
+      let authorIndex = -1;
+      let author = '';
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const byMatch = line.match(/^(?:par|de|d')\s+(.{2,45})$/i);
+        if (byMatch) {
+          authorIndex = i;
+          author = byMatch[1].trim();
+          break;
+        }
+      }
+
+      if (authorIndex === -1) {
+        let bestScore = -1;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const words = line.split(' ').filter(Boolean);
+          if (/\d/.test(line) || words.length < 2 || words.length > 4 || line.length > 36) continue;
+          const isTitleCasePerson = words.every(w => /^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+$/.test(w));
+          const isUpperPerson = words.every(w => /^[A-ZÀ-ÖØ-Þ'’.-]{2,}$/.test(w)) && line.length <= 30;
+          if (!isTitleCasePerson && !isUpperPerson) continue;
+
+          // Sur une jaquette, l'auteur est souvent en haut ou en bas, et un nom en MAJUSCULES est un signal fort
+          let score = i === 0 || i === lines.length - 1 ? 3 : 1;
+          if (isUpperPerson) score += 4;
+          if (isTitleCasePerson) score += 2;
+          if (lines.length > 1) {
+            const avgLen = lines.reduce((acc, s) => acc + s.length, 0) / lines.length;
+            if (line.length < avgLen) score += 1;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            authorIndex = i;
+            author = isUpperPerson
+              ? words.map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ')
+              : line;
+          }
+        }
+      }
+
+      const titleCandidates = lines.filter((_, idx) => idx !== authorIndex);
+      // Priorise la ligne la plus longue (souvent le titre), mais évite qu'un nom d'auteur écrase un titre court
+      titleCandidates.sort((a, b) => {
+        const isShortArticleTitleA = /^(l'|le |la |les |un |une |des |du |au )/i.test(a) ? 18 : 0;
+        const isShortArticleTitleB = /^(l'|le |la |les |un |une |des |du |au )/i.test(b) ? 18 : 0;
+        const scoreA = a.length + isShortArticleTitleA + (/^[A-ZÀ-ÖØ-Þ\s'-]+$/.test(a) && a.length < 18 ? -10 : 0);
+        const scoreB = b.length + isShortArticleTitleB + (/^[A-ZÀ-ÖØ-Þ\s'-]+$/.test(b) && b.length < 18 ? -10 : 0);
+        return scoreB - scoreA;
+      });
+      const title = (titleCandidates[0] || lines[0] || '').slice(0, 120);
+
+      return { title, author, isbn };
+    }
+
+    function swapTitleAndAuthor() {
+      const titleInput = document.getElementById('f-title');
+      const authorInput = document.getElementById('f-author');
+      if (!titleInput || !authorInput) return;
+      const tmp = titleInput.value;
+      titleInput.value = authorInput.value;
+      authorInput.value = tmp;
+      syncFormPortalLink();
+      updateFormCoverPreview();
+      showToast('Titre et auteur inversés.');
+    }
+
+    async function extractBookInfoFromCover(source) {
+      const statusEl = document.getElementById('ocr-status');
+      const titleInput = document.getElementById('f-title');
+      const authorInput = document.getElementById('f-author');
+      const isbnInput = document.getElementById('f-isbn');
+      if (!source || !titleInput || !authorInput) return;
+
+      try {
+        if (statusEl) statusEl.textContent = 'Lecture du texte sur la jaquette...';
+        const Tesseract = await loadTesseractScript();
+        const result = await Tesseract.recognize(source, 'fra+eng');
+        const text = result?.data?.text || '';
+        const parsed = parseTitleAndAuthorFromOCR(text);
+
+        let filled = false;
+        if (parsed.title && !titleInput.value.trim()) {
+          titleInput.value = parsed.title;
+          filled = true;
+        }
+        if (parsed.author && !authorInput.value.trim()) {
+          authorInput.value = parsed.author;
+          filled = true;
+        }
+        if (parsed.isbn && isbnInput && !isbnInput.value.trim()) {
+          isbnInput.value = parsed.isbn;
+          filled = true;
+        }
+
+        updateFormCoverPreview();
+        syncFormPortalLink();
+
+        if (filled) {
+          if (statusEl) statusEl.textContent = `Détecté : ${parsed.title || '—'}${parsed.author ? ' · ' + parsed.author : ''}`;
+          showToast('Titre / auteur récupérés depuis la jaquette.');
+          triggerLookup(true);
+        } else if (statusEl) {
+          statusEl.textContent = 'Texte non détecté (tu peux compléter manuellement).';
+        }
+      } catch {
+        if (statusEl) statusEl.textContent = 'OCR indisponible (CORS ou hors ligne).';
       }
     }
 
@@ -1288,6 +1351,189 @@
       showToast('Livre supprimé.');
     }
 
+    function renderStarPicker() {
+      const picker = document.getElementById('star-picker');
+      if (!picker) return;
+      picker.innerHTML = [1, 2, 3, 4, 5].map(n => {
+        const active = n <= formRating;
+        return `<button type="button" onclick="setFormRating(${n})" aria-label="Noter ${n} étoiles" class="text-lg leading-none px-0.5 transition ${
+          active ? 'text-amberAccent' : 'text-muted/40 hover:text-amberAccent/70'
+        }">★</button>`;
+      }).join('');
+    }
+
+    function setFormRating(n) {
+      formRating = formRating === n ? 0 : n;
+      renderStarPicker();
+    }
+
+    function renderFormFavorite() {
+      const btn = document.getElementById('btn-form-favorite');
+      if (!btn) return;
+      btn.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs transition ${
+        formFavorite
+          ? 'bg-heartRed/15 border-heartRed/50 text-heartRed'
+          : 'border-borderWarm text-muted hover:text-ivory'
+      }`;
+      btn.innerHTML = `<span>${formFavorite ? '♥' : '♡'}</span><span>Coup de cœur</span>`;
+    }
+
+    function toggleFormFavorite() {
+      formFavorite = !formFavorite;
+      renderFormFavorite();
+    }
+
+    function renderTagSuggestions() {
+      const menu = document.getElementById('quick-tag-menu');
+      if (!menu) return;
+      const currentTags = (document.getElementById('f-tags')?.value || '')
+        .split(',')
+        .map(t => normalizeTag(t))
+        .filter(Boolean);
+      menu.innerHTML = SUGGESTED_TAGS.map(tag => {
+        const active = currentTags.includes(normalizeTag(tag));
+        return `<button type="button" onclick="toggleSuggestedTag('${escapeHTML(tag)}')" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition ${
+          active ? 'bg-amberAccent/20 text-amberAccent font-medium' : 'text-ivory hover:bg-surface'
+        }">${active ? '✓ ' : ''}${escapeHTML(tag)}</button>`;
+      }).join('');
+    }
+
+    function toggleQuickTagMenu(event) {
+      event?.stopPropagation();
+      const menu = document.getElementById('quick-tag-menu');
+      if (!menu) return;
+      renderTagSuggestions();
+      menu.classList.toggle('hidden');
+    }
+
+    function toggleSuggestedTag(tag) {
+      const input = document.getElementById('f-tags');
+      if (!input) return;
+      const parts = input.value.split(',').map(t => t.trim()).filter(Boolean);
+      const normTarget = normalizeTag(tag);
+      const exists = parts.some(p => normalizeTag(p) === normTarget);
+      const next = exists
+        ? parts.filter(p => normalizeTag(p) !== normTarget)
+        : [...parts, tag];
+      input.value = next.join(', ');
+      renderTagSuggestions();
+    }
+
+    function onTitleOrIsbnInput() {
+      syncFormPortalLink();
+      updateFormCoverPreview();
+      clearTimeout(lookupTimer);
+      const isbn = (document.getElementById('f-isbn')?.value || '').replace(/[^0-9Xx]/g, '');
+      if (isbn.length === 10 || isbn.length === 13) {
+        lookupTimer = setTimeout(() => triggerLookup(true), 450);
+      }
+    }
+
+    async function triggerLookup(silent = false) {
+      const isbn = (document.getElementById('f-isbn')?.value || '').replace(/[^0-9Xx]/g, '');
+      const title = (document.getElementById('f-title')?.value || '').trim();
+      const box = document.getElementById('lookup-suggestions');
+      const seq = ++lookupSeq;
+
+      if (!isbn && !title) {
+        if (!silent) showToast('Saisis un titre ou un ISBN.');
+        return;
+      }
+
+      try {
+        const query = isbn ? `isbn:${encodeURIComponent(isbn)}` : `intitle:${encodeURIComponent(title)}`;
+        const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=4`);
+        if (!res.ok) throw new Error('lookup failed');
+        const data = await res.json();
+        if (seq !== lookupSeq) return;
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) {
+          if (!silent) showToast('Aucun résultat trouvé.');
+          return;
+        }
+
+        if (box) {
+          box.innerHTML = items.map((it, idx) => {
+            const info = it.volumeInfo || {};
+            const authors = (info.authors || []).join(', ');
+            const thumb = (info.imageLinks?.thumbnail || info.imageLinks?.smallThumbnail || '').replace(/^http:/i, 'https:');
+            const ids = info.industryIdentifiers || [];
+            const foundIsbn = (ids.find(x => x.type === 'ISBN_13') || ids.find(x => x.type === 'ISBN_10') || {}).identifier || isbn;
+            return `<button type="button" onclick="applyLookupResult(${idx})" data-title="${escapeHTML(info.title || '')}" data-author="${escapeHTML(authors)}" data-isbn="${escapeHTML(foundIsbn)}" data-cover="${escapeHTML(thumb)}" class="lookup-item w-full text-left px-2.5 py-1.5 rounded-lg bg-surface border border-borderWarm hover:border-amberAccent text-xs flex items-center justify-between gap-2 transition">
+              <span class="truncate"><strong class="text-ivory">${escapeHTML(info.title || 'Sans titre')}</strong> <span class="text-muted">${escapeHTML(authors)}</span></span>
+              <span class="text-[10px] text-amberAccent shrink-0">Choisir</span>
+            </button>`;
+          }).join('');
+          box.classList.remove('hidden');
+        }
+      } catch {
+        if (!silent) showToast('Recherche indisponible hors ligne.');
+      }
+    }
+
+    function applyLookupResult(idx) {
+      const box = document.getElementById('lookup-suggestions');
+      const items = box ? box.querySelectorAll('.lookup-item') : [];
+      const el = items[idx];
+      if (!el) return;
+      const titleInput = document.getElementById('f-title');
+      const authorInput = document.getElementById('f-author');
+      const isbnInput = document.getElementById('f-isbn');
+      const coverInput = document.getElementById('f-cover-url');
+      if (el.dataset.title && titleInput) titleInput.value = el.dataset.title;
+      if (el.dataset.author && authorInput) authorInput.value = el.dataset.author;
+      if (el.dataset.isbn && isbnInput) isbnInput.value = el.dataset.isbn;
+      if (el.dataset.cover && coverInput && !coverInput.value.trim()) {
+        coverInput.value = el.dataset.cover;
+      }
+      updateFormCoverPreview();
+      syncFormPortalLink();
+      if (box) box.classList.add('hidden');
+      showToast('Infos pré-remplies.');
+    }
+
+    async function searchBookCovers() {
+      const isbn = (document.getElementById('f-isbn')?.value || '').replace(/[^0-9Xx]/g, '');
+      const title = (document.getElementById('f-title')?.value || '').trim();
+      const author = (document.getElementById('f-author')?.value || '').trim();
+      const container = document.getElementById('cover-results');
+      if (!container) return;
+
+      const query = isbn ? `isbn:${isbn}` : `${title} ${author}`.trim();
+      if (!query) {
+        showToast('Saisis un titre ou un ISBN pour chercher une couverture.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=6`);
+        if (!res.ok) throw new Error('cover lookup failed');
+        const data = await res.json();
+        const covers = (data.items || [])
+          .map(it => (it.volumeInfo?.imageLinks?.thumbnail || it.volumeInfo?.imageLinks?.smallThumbnail || '').replace(/^http:/i, 'https:'))
+          .filter(Boolean);
+
+        if (!covers.length) {
+          showToast('Aucune couverture trouvée.');
+          return;
+        }
+
+        container.innerHTML = covers.map(url => `
+          <button type="button" onclick="selectCoverResult('${escapeHTML(url)}')" class="w-10 h-14 rounded overflow-hidden border border-borderWarm hover:border-amberAccent shrink-0 transition">
+            <img src="${escapeHTML(url)}" alt="Couverture" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+      } catch {
+        showToast('Impossible de charger les couvertures.');
+      }
+    }
+
+    function selectCoverResult(url) {
+      document.getElementById('f-cover-url').value = url;
+      updateFormCoverPreview();
+      showToast('Couverture sélectionnée.');
+    }
+
     function openDetailModal(id) {
       const b = books.find(x => x.id === id);
       if (!b) return;
@@ -1311,7 +1557,8 @@
         ${b.rating ? `<p class="text-amberAccent text-sm mb-2">${'★'.repeat(b.rating)}${'☆'.repeat(5 - b.rating)}</p>` : ''}
         ${b.tags?.length ? `<div class="flex flex-wrap gap-1.5 mb-3">${b.tags.map(t => `<span class="text-xs px-2.5 py-0.5 rounded-full bg-charcoal border border-borderWarm text-muted">#${escapeHTML(t)}</span>`).join('')}</div>` : ''}
         <p class="text-sm text-ivory/90 whitespace-pre-line mb-5">${escapeHTML(b.notes || 'Aucune note enregistrée.')}</p>
-        <div class="flex justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2">
+          ${getLibraryCatalogUrl(b) ? `<a href="${escapeHTML(getLibraryCatalogUrl(b))}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-charcoal border border-amberAccent/40 text-amberAccent text-sm hover:bg-amberAccent/10 transition">Voir au catalogue ↗</a>` : ''}
           ${b.status === 'lent' ? `<button onclick="markAsReclaimed('${b.id}');closeDetailModal();" class="px-4 py-2 rounded-xl bg-sage/15 border border-sage/40 text-sage text-sm">Récupéré</button>` : ''}
           <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl bg-charcoal border border-borderWarm text-sm text-muted">Fermer</button>
           <button onclick="openEditModal('${b.id}')" class="px-4 py-2 rounded-xl bg-amberAccent text-charcoal text-sm font-medium">Modifier</button>
@@ -1448,38 +1695,34 @@
         return;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Caméra indisponible (HTTPS requis).');
+        showToast('Caméra indisponible sur cet appareil.');
         return;
       }
 
-      modal.classList.remove('hidden');
-      status.textContent = 'Activation de la caméra...';
-      scannerActive = true;
-
       try {
-        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128'] });
         scannerStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'environment' } },
           audio: false
         });
         video.srcObject = scannerStream;
         await video.play();
+        scannerActive = true;
         status.textContent = 'Place le code-barres du livre dans le cadre.';
+        modal.classList.remove('hidden');
 
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128'] });
         const scanFrame = async () => {
           if (!scannerActive) return;
           try {
-            if (video.readyState >= 2) {
-              const barcodes = await detector.detect(video);
-              if (barcodes.length > 0 && barcodes[0].rawValue) {
-                const code = barcodes[0].rawValue.replace(/[^0-9Xx]/g, '');
-                if (code.length === 10 || code.length === 13) {
-                  document.getElementById('f-isbn').value = code;
-                  closeIsbnScanner();
-                  showToast('ISBN scanné : ' + code);
-                  triggerLookup(false);
-                  return;
-                }
+            const barcodes = await detector.detect(video);
+            if (barcodes && barcodes.length > 0) {
+              const rawValue = String(barcodes[0].rawValue || '').replace(/[^0-9Xx]/g, '');
+              if (rawValue.length === 10 || rawValue.length === 13) {
+                document.getElementById('f-isbn').value = rawValue;
+                closeIsbnScanner();
+                showToast(`ISBN détecté : ${rawValue}`);
+                triggerLookup(true);
+                return;
               }
             }
           } catch (_) {}
@@ -1487,8 +1730,8 @@
         };
         scannerRafId = requestAnimationFrame(scanFrame);
       } catch (err) {
-        status.textContent = 'Impossible d’accéder à la caméra.';
-        showToast('Autorise l’accès à la caméra pour scanner.');
+        closeIsbnScanner();
+        showToast('Accès caméra refusé ou indisponible.');
       }
     }
 
@@ -1505,6 +1748,65 @@
       const video = document.getElementById('scanner-video');
       if (video) video.srcObject = null;
       document.getElementById('scanner-modal')?.classList.add('hidden');
+    }
+
+    function getLibrarySettings() {
+      try {
+        const raw = localStorage.getItem(LIBRARY_SETTINGS_KEY);
+        if (!raw) return { ...DEFAULT_LIBRARY_SETTINGS };
+        return { ...DEFAULT_LIBRARY_SETTINGS, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_LIBRARY_SETTINGS };
+      }
+    }
+
+    function openSettingsModal() {
+      const s = getLibrarySettings();
+      document.getElementById('s-lib-name').value = s.name || '';
+      document.getElementById('s-lib-search-url').value = s.searchUrl || '';
+      document.getElementById('s-lib-account-url').value = s.accountUrl || '';
+      const accountLink = document.getElementById('settings-account-link');
+      if (s.accountUrl) {
+        accountLink.href = s.accountUrl;
+        accountLink.classList.remove('hidden');
+      } else {
+        accountLink.classList.add('hidden');
+      }
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function saveLibrarySettings() {
+      const settings = {
+        name: document.getElementById('s-lib-name').value.trim() || DEFAULT_LIBRARY_SETTINGS.name,
+        searchUrl: document.getElementById('s-lib-search-url').value.trim(),
+        accountUrl: document.getElementById('s-lib-account-url').value.trim()
+      };
+      try {
+        localStorage.setItem(LIBRARY_SETTINGS_KEY, JSON.stringify(settings));
+        const accountLink = document.getElementById('settings-account-link');
+        if (settings.accountUrl) {
+          accountLink.href = settings.accountUrl;
+          accountLink.classList.remove('hidden');
+        } else {
+          accountLink.classList.add('hidden');
+        }
+        showToast('Paramètres de bibliothèque enregistrés.');
+      } catch {
+        showToast('Impossible d’enregistrer les paramètres.');
+      }
+    }
+
+    function getLibraryCatalogUrl(book) {
+      const s = getLibrarySettings();
+      if (!s.searchUrl) return '';
+      const query = (book.isbn || book.title || '').trim();
+      if (!query) return '';
+      const encoded = encodeURIComponent(query);
+      if (s.searchUrl.includes('{query}')) {
+        return s.searchUrl.replace(/\{query\}/g, encoded);
+      }
+      const sep = s.searchUrl.includes('?') ? '&' : '?';
+      return `${s.searchUrl}${sep}q=${encoded}`;
     }
 
     function closeSettingsModal() {
