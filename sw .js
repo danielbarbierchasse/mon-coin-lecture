@@ -1,5 +1,6 @@
 // Service Worker pour Mon Coin Lecture (V2)
-const CACHE_NAME = 'mon-coin-lecture-v3';
+const CACHE_NAME = 'mon-coin-lecture-v4
+  ';
 const ASSETS = [
   './',
   './index.html',
