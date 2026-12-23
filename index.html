@@ -272,7 +272,7 @@
 
           <div id="lookup-suggestions" class="hidden space-y-1"></div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div id="f-origin-row" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label for="f-source" class="block text-xs text-muted mb-1">Origine</label>
               <select id="f-source" onchange="onSourceOrStatusChange()" class="w-full bg-surface border border-borderWarm rounded-xl px-3 py-2 text-sm text-ivory focus:outline-none focus:border-amberAccent">
@@ -1078,10 +1078,12 @@
       if (!sourceEl || !statusEl) return;
       const source = sourceEl.value;
       const status = statusEl.value;
+      const isWishlist = status === 'wishlist';
       const isLent = status === 'lent';
-      const isLibrary = source === 'library' && !isLent;
+      const isLibrary = source === 'library' && !isLent && !isWishlist;
       const showDue = isLibrary && status !== 'completed' && status !== 'abandoned';
       const returnedChecked = document.getElementById('f-returned')?.checked;
+      document.getElementById('f-origin-row')?.classList.toggle('hidden', isWishlist);
       document.getElementById('f-lent-wrap')?.classList.toggle('hidden', !isLent);
       document.getElementById('f-borrowed-date-wrap').classList.toggle('hidden', !isLibrary);
       document.getElementById('f-due-date-wrap').classList.toggle('hidden', !showDue);
@@ -1091,6 +1093,10 @@
       if (isLent) {
         sourceEl.value = 'personal';
         document.getElementById('f-returned').checked = true;
+      } else if (isWishlist) {
+        document.getElementById('f-returned').checked = false;
+        const gcalCheck = document.getElementById('f-add-gcal');
+        if (gcalCheck) gcalCheck.checked = false;
       } else if (!isLibrary) {
         document.getElementById('f-returned').checked = true;
       }
