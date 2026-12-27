@@ -871,7 +871,8 @@
 
       empty.classList.add('hidden');
       grid.innerHTML = list.map(b => {
-        const dueDays = b.source === 'library' && !b.returned ? daysUntil(b.dueDate) : null;
+        const isActiveBorrow = b.source === 'library' && !b.returned && b.status !== 'wishlist' && b.status !== 'completed' && b.status !== 'abandoned';
+        const dueDays = isActiveBorrow ? daysUntil(b.dueDate) : null;
         let badgeHTML = '';
         if (b.status === 'lent') {
           badgeHTML = `<span class="text-[10px] text-amberAccent truncate">À ${escapeHTML(b.lentTo || 'proche')}</span>`;
@@ -1126,24 +1127,45 @@
     function handleCoverUpload(e) {
       const file = e.target.files?.[0];
       if (!file) return;
+      compressCoverBlob(file, (dataUrl) => {
+        document.getElementById('f-cover-url').value = dataUrl;
+        updateFormCoverPreview();
+        showToast('Jaquette optimisée et ajoutée.');
+      });
+    }
+
+    function compressCoverBlob(blob, callback) {
       const reader = new FileReader();
       reader.onload = () => {
-        document.getElementById('f-cover-url').value = reader.result;
-        updateFormCoverPreview();
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 450;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          try {
+            callback(canvas.toDataURL('image/jpeg', 0.72));
+          } catch {
+            callback(reader.result);
+          }
+        };
+        img.onerror = () => callback(reader.result);
+        img.src = reader.result;
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(blob);
     }
 
     function applyPastedImageBlob(blob) {
       if (!blob || !blob.type.startsWith('image/')) return false;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById('f-cover-url').value = reader.result;
+      compressCoverBlob(blob, (dataUrl) => {
+        document.getElementById('f-cover-url').value = dataUrl;
         updateFormCoverPreview();
-        showToast('Jaquette collée.');
-        extractBookInfoFromCover(reader.result);
-      };
-      reader.readAsDataURL(blob);
+        showToast('Jaquette collée et optimisée.');
+        extractBookInfoFromCover(dataUrl);
+      });
       return true;
     }
 
