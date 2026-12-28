@@ -871,7 +871,7 @@
 
       empty.classList.add('hidden');
       grid.innerHTML = list.map(b => {
-        const isActiveBorrow = b.source === 'library' && !b.returned && b.status !== 'wishlist' && b.status !== 'completed' && b.status !== 'abandoned';
+        const isActiveBorrow = b.source === 'library' && !b.returned && b.status !== 'wishlist' && b.status !== 'abandoned';
         const dueDays = isActiveBorrow ? daysUntil(b.dueDate) : null;
         let badgeHTML = '';
         if (b.status === 'lent') {
@@ -1594,6 +1594,12 @@
     function openDetailModal(id) {
       const b = books.find(x => x.id === id);
       if (!b) return;
+      const detailDueDays = b.source === 'library' && !b.returned && b.dueDate ? daysUntil(b.dueDate) : null;
+      const dueBadgeClass = detailDueDays !== null && detailDueDays < 0
+        ? 'bg-crimsonSoft/15 border-crimsonSoft/50 text-crimsonSoft font-medium'
+        : detailDueDays !== null && detailDueDays <= 7
+        ? 'bg-amberSoft/40 border-amberAccent/50 text-amberAccent font-medium'
+        : 'bg-charcoal border-borderWarm';
       const modal = document.getElementById('detail-modal');
       document.getElementById('detail-content').innerHTML = `
         <div class="flex gap-4 items-start mb-4">
@@ -1604,7 +1610,7 @@
             <div class="flex flex-wrap gap-1.5 mt-2 text-[11px]">
               <span class="px-2 py-0.5 rounded-full bg-charcoal border border-borderWarm">${b.source === 'library' ? 'Bibliothèque' : 'Perso / Acheté'}</span>
               ${b.format ? `<span class="px-2 py-0.5 rounded-full bg-charcoal border border-borderWarm">${escapeHTML(b.format)}</span>` : ''}
-              ${b.dueDate && b.source === 'library' ? `<span class="px-2 py-0.5 rounded-full bg-charcoal border border-borderWarm">Retour : ${escapeHTML(b.dueDate)}</span>` : ''}
+              ${b.dueDate && b.source === 'library' ? `<span class="px-2 py-0.5 rounded-full border ${dueBadgeClass}">Retour : ${escapeHTML(b.dueDate)}</span>` : ''}
               ${b.status === 'lent' ? `<span class="px-2 py-0.5 rounded-full bg-amberSoft text-amberAccent border border-amberAccent/40">Prêté à : ${escapeHTML(b.lentTo || 'Non précisé')}${b.lentDate ? ' (le ' + escapeHTML(b.lentDate) + ')' : ''}</span>` : ''}
               ${b.returned && b.status !== 'lent' ? '<span class="px-2 py-0.5 rounded-full bg-sage/20 text-sage">Rendu</span>' : ''}
             </div>
