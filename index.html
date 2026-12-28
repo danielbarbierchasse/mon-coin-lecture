@@ -1362,12 +1362,13 @@
       renderDetailModalContent(b);
     }
 
+    function formatPlusQuery(value) {
+      return encodeURIComponent(String(value || '').trim()).replace(/%20/g, '+');
+    }
+
     function renderDetailModalContent(b) {
       const gcalUrl = buildGoogleCalendarUrl(b.title, b.dueDate, b.borrowDate, b.author);
-      const query = encodeURIComponent(b.isbn || b.title || '');
-      const catalogUrl = librarySettings.searchUrl
-        ? librarySettings.searchUrl.replace('{query}', query)
-        : (librarySettings.portalUrl || DEFAULT_SETTINGS.portalUrl);
+      const libraryUrl = librarySettings.portalUrl || DEFAULT_SETTINGS.portalUrl;
 
       const frontCover = b.coverUrl || 'https://placehold.co/450x600/3b2a2a/f3efe6?text=' + encodeURIComponent(b.title || 'Livre');
       const hasBackText = Boolean(b.backCoverText);
@@ -1424,7 +1425,7 @@
           <button type="button" onclick="closeDetailModal(); openBookModal('${escapeHTML(b.id)}')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold">Modifier</button>
           <button type="button" onclick="requestDeleteBook('${escapeHTML(b.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-800/60 text-rose-200 text-xs font-medium">Supprimer</button>
           ${b.source === 'library' ? `<a href="${escapeHTML(gcalUrl)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-sky-900/70 text-sky-100 text-xs font-medium">Google Agenda (retour)</a>` : ''}
-          ${b.source === 'library' ? `<a href="${escapeHTML(catalogUrl)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-medium">Voir au catalogue ↗</a>` : ''}
+          ${b.source === 'library' ? `<a href="${escapeHTML(libraryUrl)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-medium">Bibliothèque ↗</a>` : ''}
         </div>
       `;
     }
