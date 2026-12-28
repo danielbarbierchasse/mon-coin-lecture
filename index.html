@@ -553,70 +553,72 @@
         .replace(/'/g, '&#39;');
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
-    }
+    function normalizeImportedBook(raw, index) {
+      if (!raw || typeof raw !== 'object') return null;
+      const title = String(raw.title || raw.titre || raw.name || '').trim();
+      const author = String(raw.author || raw.auteur || '').trim();
+      if (!title && !author) return null;
 
-    function loadLibrarySettings() {
-      try {
-        const raw = localStorage.getItem(SETTINGS_KEY);
-        librarySettings = raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
-      } catch {
-        librarySettings = { ...DEFAULT_SETTINGS };
+      // Normalisation des tags / genres (chaîne ou tableau)
+      let tags = [];
+      const rawTags = raw.tags ?? raw.genres ?? raw.genre ?? raw.categories;
+      if (Array.isArray(rawTags)) {
+        tags = rawTags.map((t) => String(t).trim()).filter(Boolean);
+      } else if (typeof rawTags === 'string') {
+        tags = rawTags.split(',').map((t) => t.trim()).filter(Boolean);
       }
-      document.getElementById('libName').value = librarySettings.name;
-      document.getElementById('libPortalUrl').value = librarySettings.portalUrl;
-      document.getElementById('libSearchUrl').value = librarySettings.searchUrl;
-      document.getElementById('libAccountUrl').value = librarySettings.accountUrl;
-      document.getElementById('libPortalLink').href = librarySettings.portalUrl || '#';
-      document.getElementById('libAccountLink').href = librarySettings.accountUrl || '#';
-    }
 
-    function saveLibrarySettings() {
-      librarySettings = {
-        name: document.getElementById('libName').value.trim() || DEFAULT_SETTINGS.name,
-        portalUrl: document.getElementById('libPortalUrl').value.trim() || DEFAULT_SETTINGS.portalUrl,
-        searchUrl: document.getElementById('libSearchUrl').value.trim(),
-        accountUrl: document.getElementById('libAccountUrl').value.trim() || DEFAULT_SETTINGS.accountUrl
+      // Normalisation de l'origine
+      let source = String(raw.source || raw.origin || raw.origine || 'personal').toLowerCase();
+      if (source.includes('biblio') || source === 'library' || source === 'emprunt') source = 'library';
+      else if (source.includes('cadeau') || source === 'gift') source = 'gift';
+      else source = 'personal';
+
+      // Normalisation du statut
+      let status = String(raw.status || raw.statut || '').toLowerCase();
+      if (status.includes('envie') || status === 'wishlist' || status === 'to_read') status = 'wishlist';
+      else if (status.includes('pret') || status.includes('prêt') || status === 'lent') status = 'lent';
+      else if (status === 'read' || status === 'lu' || status === 'finished' || status === 'done') status = 'read';
+      else status = 'reading';
+
+      const returned = Boolean(
+        raw.returned ?? raw.rendu ?? raw.isReturned ?? (source === 'library' && status === 'read' && raw.returned !== false)
+      );
+
+      return {
+        id: String(raw.id || ('imp_' + Date.now() + '_' + index)),
+        title: title || 'Sans titre',
+        author,
+        source,
+        status: (source === 'library' && returned) ? 'read' : status,
+        isbn: String(raw.isbn || raw.ISBN || '').trim(),
+        borrowDate: String(raw.borrowDate || raw.dateEmprunt || raw.emprunt || ''),
+        dueDate: String(raw.dueDate || raw.returnDate || raw.dateRetour || raw.retour || ''),
+        returned,
+        lentTo: String(raw.lentTo || raw.preteA || raw.borrower || '').trim(),
+        lentDate: String(raw.lentDate || raw.datePret || ''),
+        tags,
+        coverUrl: String(raw.coverUrl || raw.cover || raw.jaquette || raw.image || raw.img || '').trim(),
+        backCoverUrl: String(raw.backCoverUrl || raw.backCover || raw.quatrieme || raw.backImage || '').trim(),
+        rating: Number(raw.rating ?? raw.note ?? 0) || 0,
+        favorite: Boolean(raw.favorite ?? raw.coupDeCoeur ?? raw.fav ?? false),
+        notes: String(raw.notes || raw.noteText || raw.comment || raw.resume || '').trim()
       };
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
-      loadLibrarySettings();
-      showToast('Paramètres enregistrés');
-      closeSettingsModal();
     }
 
-    function openSettingsModal() {
-      loadLibrarySettings();
-      document.getElementById('settingsModal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.add('hidden');
-    }
-
-    function openLibraryPortalShortcut() {
-      window.open(librarySettings.portalUrl || DEFAULT_SETTINGS.portalUrl, '_blank', 'noopener');
-    }
-
-    function exportBooksJSON() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        settings: librarySettings,
-        books
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `mon-coin-lecture-${dateStr}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Export JSON téléchargé');
+    function extractBooksArray(parsed) {
+      if (Array.isArray(parsed)) return parsed;
+      if (!parsed || typeof parsed !== 'object') return null;
+      const candidates = [parsed.books, parsed.livres, parsed.data, parsed.items, parsed.library];
+      for (const c of candidates) {
+        if (Array.isArray(c)) return c;
+      }
+      // Si l'objet est un dictionnaire de livres (ex: { id1: {...}, id2: {...} })
+      const vals = Object.values(parsed).filter((v) => v && typeof v === 'object' && !Array.isArray(v));
+      if (vals.length && vals.some((v) => 'title' in v || 'titre' in v || 'author' in v || 'auteur' in v)) {
+        return vals;
+      }
+      return null;
     }
 
     function importBooksJSON(event) {
@@ -627,14 +629,19 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result || ''));
-          const importedBooks = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.books) ? parsed.books : null);
-          if (!importedBooks) {
-            showToast('Format JSON invalide');
+          const rawList = extractBooksArray(parsed);
+          if (!rawList) {
+            showToast('Format JSON non reconnu');
             return;
           }
-          books = importedBooks;
+          const normalized = rawList.map(normalizeImportedBook).filter(Boolean);
+          if (!normalized.length) {
+            showToast('Aucun livre valide trouvé dans ce JSON');
+            return;
+          }
+          books = normalized;
           saveBooks();
-          if (parsed.settings && typeof parsed.settings === 'object') {
+          if (parsed && typeof parsed === 'object' && parsed.settings && typeof parsed.settings === 'object') {
             librarySettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
             localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
             loadLibrarySettings();
@@ -642,7 +649,7 @@
           renderBooks();
           closeSettingsModal();
           showToast(`${books.length} livre(s) importé(s)`);
-        } catch {
+        } catch (err) {
           showToast('Impossible de lire ce fichier JSON');
         }
       };
@@ -1330,13 +1337,109 @@
           viewerY = e.touches[0].clientY - dragStartY;
           applyViewerTransform();
         }
-      }, { passive: false });
+      });
 
       stage.addEventListener('touchend', () => {
         isDragging = false;
         pinchStartDist = 0;
         img.classList.remove('dragging');
       });
+    }
+
+    function syncLibraryLinks() {
+      const portalUrl = librarySettings.portalUrl || DEFAULT_SETTINGS.portalUrl;
+      const accountUrl = librarySettings.accountUrl || DEFAULT_SETTINGS.accountUrl;
+      const portalLink = document.getElementById('libPortalLink');
+      const accountLink = document.getElementById('libAccountLink');
+      const subtitle = document.getElementById('headerSubtitle');
+
+      if (portalLink) portalLink.href = portalUrl;
+      if (accountLink) accountLink.href = accountUrl;
+      if (subtitle) {
+        subtitle.textContent = librarySettings.name
+          ? `${librarySettings.name} · Bibliothèque personnelle`
+          : 'Votre bibliothèque personnelle';
+      }
+    }
+
+    function loadLibrarySettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            librarySettings = { ...DEFAULT_SETTINGS, ...parsed };
+          }
+        }
+      } catch {}
+
+      const nameEl = document.getElementById('libName');
+      const portalEl = document.getElementById('libPortalUrl');
+      const searchEl = document.getElementById('libSearchUrl');
+      const accountEl = document.getElementById('libAccountUrl');
+
+      if (nameEl) nameEl.value = librarySettings.name || '';
+      if (portalEl) portalEl.value = librarySettings.portalUrl || '';
+      if (searchEl) searchEl.value = librarySettings.searchUrl || '';
+      if (accountEl) accountEl.value = librarySettings.accountUrl || '';
+
+      syncLibraryLinks();
+    }
+
+    function saveLibrarySettings() {
+      librarySettings = {
+        name: (document.getElementById('libName')?.value || '').trim() || DEFAULT_SETTINGS.name,
+        portalUrl: (document.getElementById('libPortalUrl')?.value || '').trim() || DEFAULT_SETTINGS.portalUrl,
+        searchUrl: (document.getElementById('libSearchUrl')?.value || '').trim(),
+        accountUrl: (document.getElementById('libAccountUrl')?.value || '').trim() || DEFAULT_SETTINGS.accountUrl
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
+      syncLibraryLinks();
+      closeSettingsModal();
+      showToast('Paramètres enregistrés');
+    }
+
+    function openSettingsModal() {
+      loadLibrarySettings();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function exportBooksJSON() {
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings: librarySettings,
+        books
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mon-coin-lecture-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export JSON téléchargé');
+    }
+
+    function openLibraryPortalShortcut() {
+      const url = librarySettings.portalUrl || DEFAULT_SETTINGS.portalUrl;
+      window.open(url, '_blank', 'noopener');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2600);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
