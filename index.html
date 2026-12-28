@@ -66,6 +66,12 @@
   </style>
 </head>
 <body class="min-h-screen antialiased">
+  <!-- Voile de démarrage (évite le flash du livre d'exemple) -->
+  <div id="bootSplash" class="fixed inset-0 z-[80] bg-[#141210] flex flex-col items-center justify-center gap-2 px-4 text-center">
+    <p class="font-serif-title text-xl text-amber-50">Mon Coin Lecture</p>
+    <p class="text-xs text-stone-400">Chargement de votre bibliothèque...</p>
+  </div>
+
   <!-- En-tête -->
   <header class="sticky top-0 z-30 bg-[#141210]/95 backdrop-blur border-b border-stone-800/80">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -604,18 +610,9 @@
       else if (status === 'to_read') status = 'reading';
       else status = 'reading';
 
-      const returned = Boolean(
-        raw.returned ?? raw.rendu ?? raw.isReturned ?? false
-      );
-
-      const borrowDate = String(
-        raw.borrowDate || raw.borrowedDate || raw.dateEmprunt || raw.emprunt || ''
-      ).trim();
-
-      const dueDate = String(
-        raw.dueDate || raw.returnDate || raw.dateRetour || raw.retour || ''
-      ).trim();
-
+      const returned = Boolean(raw.returned ?? raw.rendu ?? raw.isReturned ?? false);
+      const borrowDate = String(raw.borrowDate || raw.borrowedDate || raw.dateEmprunt || raw.emprunt || '').trim();
+      const dueDate = String(raw.dueDate || raw.returnDate || raw.dateRetour || raw.retour || '').trim();
       const lentTo = String(raw.lentTo || raw.preteA || raw.borrower || '').trim();
       const lentDate = String(raw.lentDate || raw.datePret || '').trim();
 
@@ -686,7 +683,7 @@
           showToast(saved
             ? `${books.length} livre(s) importé(s) et sauvegardé(s)`
             : `${books.length} livre(s) importé(s) (sauvegarde partielle)`);
-        } catch (err) {
+        } catch {
           showToast('Impossible de lire ce fichier JSON');
         }
       };
@@ -694,26 +691,36 @@
     }
 
     function loadBooks() {
+      let hasLocal = false;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           const list = extractBooksArray(parsed) || (Array.isArray(parsed) ? parsed : []);
           books = list.map(normalizeImportedBook).filter(Boolean);
+          hasLocal = books.length > 0;
         } else {
           books = createDemoBooks();
         }
       } catch {
         books = createDemoBooks();
       }
-      idbGet('books').then((stored) => {
+      return idbGet('books').then((stored) => {
         if (Array.isArray(stored) && stored.length) {
           books = stored.map(normalizeImportedBook).filter(Boolean);
-          renderBooks();
-        } else if (!localStorage.getItem(STORAGE_KEY)) {
+        } else if (!hasLocal) {
+          books = createDemoBooks();
           saveBooksAsync();
         }
+        return books;
       });
+    }
+
+    function hideBootSplash() {
+      const splash = document.getElementById('bootSplash');
+      if (!splash) return;
+      splash.classList.add('opacity-0', 'transition-opacity', 'duration-200', 'pointer-events-none');
+      setTimeout(() => splash.classList.add('hidden'), 220);
     }
 
     function resetDemoBooks() {
@@ -1516,11 +1523,12 @@
       }, 2600);
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadLibrarySettings();
-      loadBooks();
       initViewerTouchZoom();
+      await loadBooks();
       setTab('reading');
+      hideBootSplash();
     });
   </script>
 </body>
