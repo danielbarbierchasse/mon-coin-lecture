@@ -292,7 +292,12 @@
                 📷 Prendre photo
               </button>
             </div>
-            <p class="text-[11px] text-stone-400">Photo du résumé au dos du livre, zoomable en plein écran.</p>
+            <div class="flex items-center gap-1.5">
+              <input id="bookBackCoverUrl" type="text" oninput="updateBackCoverFromUrl()" onpaste="handleBackCoverPaste(event)" placeholder="URL ou coller une photo" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-950 border border-stone-700 text-xs focus:outline-none focus:border-amber-400/70" />
+              <button type="button" onclick="pasteBackCoverFromClipboard()" title="Coller une image ou une URL" class="px-2.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs text-stone-200 whitespace-nowrap">
+                Coller
+              </button>
+            </div>
             <input id="backCameraInput" type="file" accept="image/*" capture="environment" onchange="handlePhotoInput(event, 'back')" class="hidden" />
             <div class="flex items-center gap-2">
               <button type="button" onclick="triggerPhotoInput('backGalleryInput')" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs text-stone-200">
@@ -305,7 +310,10 @@
             </div>
             <div class="flex items-center gap-3 pt-1">
               <img id="backCoverPreviewImg" src="https://placehold.co/120x160/1e1b18/a8a29e?text=4e+couv." onerror="this.src='https://placehold.co/120x160/1e1b18/a8a29e?text=4e+couv.'" alt="Aperçu 4e de couverture" class="w-16 h-24 object-cover rounded-lg border border-stone-700 cursor-zoom-in" onclick="openImageViewer(this.src, 'Aperçu 4e de couverture')" />
-              <span id="backCoverStatus" class="text-xs text-stone-400">Aucune photo</span>
+              <div class="flex-1 min-w-0 space-y-1">
+                <span id="backCoverStatus" class="block text-xs text-stone-400">Aucune photo</span>
+                <textarea id="bookBackCoverText" rows="3" placeholder="Coller ici le texte de 4e de couverture..." class="w-full px-2.5 py-1.5 rounded-xl bg-stone-950 border border-stone-700 text-xs focus:outline-none focus:border-amber-400/70"></textarea>
+              </div>
             </div>
           </div>
         </div>
@@ -466,6 +474,7 @@
     let currentTab = 'reading';
     let formRating = 0;
     let formBackCoverData = '';
+    let detailShowBack = false;
     let librarySettings = { ...DEFAULT_SETTINGS };
     let pendingDeleteId = null;
 
@@ -631,6 +640,7 @@
         tags,
         coverUrl: String(raw.coverUrl || raw.cover || raw.jaquette || raw.image || raw.img || '').trim(),
         backCoverUrl: String(raw.backCoverUrl || raw.backCover || raw.quatrieme || raw.backImage || '').trim(),
+        backCoverText: String(raw.backCoverText || raw.backText || raw.fourthCoverText || '').trim(),
         rating: Number(raw.rating ?? raw.note ?? 0) || 0,
         favorite: Boolean(raw.favorite ?? raw.coupDeCoeur ?? raw.fav ?? false),
         notes: String(raw.notes || raw.noteText || raw.comment || raw.resume || '').trim()
@@ -640,7 +650,7 @@
     function extractBooksArray(parsed) {
       if (Array.isArray(parsed)) return parsed;
       if (!parsed || typeof parsed !== 'object') return null;
-      const candidates = [parsed.books, parsed.livres, parsed.data, parsed.items, parsed.library];
+      const candidates = [parsed.books, parsed.items, parsed.data, parsed.library, parsed.records];
       for (const c of candidates) {
         if (Array.isArray(c)) return c;
       }
@@ -1015,15 +1025,26 @@
     function updateBackCoverUI() {
       const img = document.getElementById('backCoverPreviewImg');
       const status = document.getElementById('backCoverStatus');
+      const input = document.getElementById('bookBackCoverUrl');
       if (formBackCoverData) {
         img.src = formBackCoverData;
-        status.textContent = 'Photo enregistrée';
+        if (input && input.value !== formBackCoverData) {
+          input.value = formBackCoverData;
+        }
+        status.textContent = formBackCoverData.startsWith('data:image/') ? 'Photo enregistrée' : 'Lien / photo enregistré';
         status.className = 'text-xs text-emerald-300';
       } else {
         img.src = 'https://placehold.co/120x160/1e1b18/a8a29e?text=4e+couv.';
+        if (input) input.value = '';
         status.textContent = 'Aucune photo';
         status.className = 'text-xs text-stone-400';
       }
+    }
+
+    function updateBackCoverFromUrl() {
+      const url = document.getElementById('bookBackCoverUrl').value.trim();
+      formBackCoverData = url;
+      updateBackCoverUI();
     }
 
     function clearPhoto(target) {
@@ -1075,6 +1096,68 @@
         }
       } catch {
         showToast('Impossible de traiter la photo');
+      }
+    }
+
+    async function handleBackCoverPaste(event) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          event.preventDefault();
+          const file = item.getAsFile();
+          if (!file) return;
+          try {
+            const dataUrl = await compressImageFile(file);
+            formBackCoverData = dataUrl;
+            updateBackCoverUI();
+            showToast('Image collée pour la 4e de couverture');
+          } catch {
+            showToast('Impossible de coller cette image');
+          }
+          return;
+        }
+      }
+    }
+
+    async function pasteBackCoverFromClipboard() {
+      if (!navigator.clipboard) {
+        showToast('Maintiens appuyé dans le champ pour coller');
+        return;
+      }
+      try {
+        if (navigator.clipboard.read) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find((t) => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              const dataUrl = await compressImageFile(blob);
+              formBackCoverData = dataUrl;
+              updateBackCoverUI();
+              showToast('Image collée pour la 4e de couverture');
+              return;
+            }
+          }
+        }
+        const text = (await navigator.clipboard.readText()).trim();
+        if (text) {
+          if (/^https?:\/\//i.test(text) || text.startsWith('data:image/')) {
+            formBackCoverData = text;
+            updateBackCoverUI();
+            showToast('Lien collé pour la 4e de couverture');
+          } else {
+            const ta = document.getElementById('bookBackCoverText');
+            if (ta) {
+              ta.value = ta.value ? `${ta.value}\n\n${text}` : text;
+              showToast('Texte collé dans la 4e de couverture');
+            }
+          }
+        } else {
+          showToast('Presse-papiers vide');
+        }
+      } catch {
+        showToast('Maintiens appuyé dans le champ pour coller');
       }
     }
 
@@ -1177,6 +1260,7 @@
       document.getElementById('bookLentDate').value = book ? (book.lentDate || '') : '';
       document.getElementById('bookTags').value = book ? (book.tags || []).join(', ') : '';
       document.getElementById('bookCoverUrl').value = book ? (book.coverUrl || '') : '';
+      document.getElementById('bookBackCoverText').value = book ? (book.backCoverText || '') : '';
       document.getElementById('bookNotes').value = book ? (book.notes || '') : '';
       document.getElementById('bookFavorite').checked = book ? Boolean(book.favorite) : false;
       formRating = book ? (book.rating || 0) : 0;
@@ -1216,6 +1300,7 @@
         tags: document.getElementById('bookTags').value.split(',').map((s) => s.trim()).filter(Boolean),
         coverUrl: document.getElementById('bookCoverUrl').value.trim(),
         backCoverUrl: formBackCoverData,
+        backCoverText: document.getElementById('bookBackCoverText').value.trim(),
         rating: formRating,
         favorite: document.getElementById('bookFavorite').checked,
         notes: document.getElementById('bookNotes').value.trim()
@@ -1265,11 +1350,41 @@
     function openDetailModal(id) {
       const b = books.find((x) => x.id === id);
       if (!b) return;
+      detailShowBack = false;
+      renderDetailModalContent(b);
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function toggleDetailFlip(id) {
+      const b = books.find((x) => x.id === id);
+      if (!b) return;
+      detailShowBack = !detailShowBack;
+      renderDetailModalContent(b);
+    }
+
+    function renderDetailModalContent(b) {
       const gcalUrl = buildGoogleCalendarUrl(b.title, b.dueDate, b.borrowDate, b.author);
       const query = encodeURIComponent(b.isbn || b.title || '');
       const catalogUrl = librarySettings.searchUrl
         ? librarySettings.searchUrl.replace('{query}', query)
         : (librarySettings.portalUrl || DEFAULT_SETTINGS.portalUrl);
+
+      const frontCover = b.coverUrl || 'https://placehold.co/450x600/3b2a2a/f3efe6?text=' + encodeURIComponent(b.title || 'Livre');
+      const hasBackText = Boolean(b.backCoverText);
+      const canFlip = hasBackText || Boolean(b.backCoverUrl);
+
+      const backTextHtml = hasBackText
+        ? `
+          <div class="space-y-1.5 bg-stone-900/80 p-4 rounded-xl border border-stone-800">
+            <p class="text-[11px] uppercase tracking-wider text-amber-300/80 font-medium">4e de couverture</p>
+            <p class="text-sm text-stone-200 whitespace-pre-line leading-relaxed">${escapeHTML(b.backCoverText)}</p>
+          </div>
+        `
+        : `
+          <div class="bg-stone-900/70 p-4 rounded-xl border border-stone-800 text-sm text-stone-400">
+            Aucun texte de 4e de couverture enregistré pour ce livre.
+          </div>
+        `;
 
       document.getElementById('detailContent').innerHTML = `
         <div class="flex items-start justify-between gap-3">
@@ -1277,22 +1392,31 @@
             <h2 class="text-lg font-semibold text-amber-50">${escapeHTML(b.title)}</h2>
             <p class="text-sm text-stone-400">${escapeHTML(b.author || 'Auteur inconnu')}</p>
           </div>
-          <button type="button" onclick="closeDetailModal()" class="px-3 py-1.5 rounded-xl bg-stone-800 text-xs">Fermer</button>
+          <div class="flex items-center gap-2">
+            ${canFlip ? `
+              <button type="button" onclick="toggleDetailFlip('${escapeHTML(b.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-medium">
+                ${detailShowBack ? 'Retourner (jaquette)' : 'Retourner (4e)'}
+              </button>
+            ` : ''}
+            <button type="button" onclick="closeDetailModal()" class="px-3 py-1.5 rounded-xl bg-stone-800 text-xs">Fermer</button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <p class="text-xs text-stone-400">Jaquette</p>
-            <img src="${escapeHTML(b.coverUrl || 'https://placehold.co/300x400/2a2620/f3efe6?text=Jaquette')}" onclick="openImageViewer(this.src, 'Jaquette — ${escapeHTML(b.title)}')" class="w-full aspect-[3/4] object-cover rounded-xl cursor-zoom-in border border-stone-700" />
+        ${detailShowBack ? `
+          <div class="space-y-3">
+            ${backTextHtml}
           </div>
-          <div class="space-y-1.5">
-            <p class="text-xs text-stone-400">4e de couverture</p>
-            ${b.backCoverUrl
-              ? `<img src="${escapeHTML(b.backCoverUrl)}" onclick="openImageViewer(this.src, '4e de couverture — ${escapeHTML(b.title)}')" class="w-full aspect-[3/4] object-cover rounded-xl cursor-zoom-in border border-stone-700" />`
-              : `<div class="w-full aspect-[3/4] rounded-xl border border-dashed border-stone-700 flex items-center justify-center text-xs text-stone-500 p-3 text-center">Aucune photo de 4e de couverture</div>`
-            }
+        ` : `
+          <div class="flex justify-center">
+            <img
+              src="${escapeHTML(frontCover)}"
+              onerror="this.src='https://placehold.co/450x600/3b2a2a/f3efe6?text=Livre'"
+              alt="Jaquette - ${escapeHTML(b.title)}"
+              class="w-full max-h-[380px] object-contain rounded-xl bg-stone-950/70 border border-stone-800 cursor-zoom-in"
+              onclick="openImageViewer(this.src, '${escapeHTML(b.title)}')"
+            />
           </div>
-        </div>
+        `}
 
         ${b.notes ? `<p class="text-sm text-stone-200 whitespace-pre-line bg-stone-900/70 p-3 rounded-xl border border-stone-800">${escapeHTML(b.notes)}</p>` : ''}
 
@@ -1303,10 +1427,10 @@
           ${b.source === 'library' ? `<a href="${escapeHTML(catalogUrl)}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-medium">Voir au catalogue ↗</a>` : ''}
         </div>
       `;
-      document.getElementById('detailModal').classList.remove('hidden');
     }
 
     function closeDetailModal() {
+      detailShowBack = false;
       document.getElementById('detailModal').classList.add('hidden');
     }
 
