@@ -1071,6 +1071,33 @@
 
     function closeFormModal() {
       document.getElementById('form-modal').classList.add('hidden');
+      confirmDeleteBookId = null;
+      const btn = document.getElementById('btn-delete-book');
+      if (btn) {
+        btn.textContent = 'Supprimer';
+        btn.classList.remove('bg-crimsonSoft', 'text-charcoal');
+        btn.classList.add('text-crimsonSoft');
+      }
+    }
+
+    function deleteCurrentBook() {
+      const id = document.getElementById('f-id').value;
+      if (!id) return;
+      if (confirmDeleteBookId !== id) {
+        confirmDeleteBookId = id;
+        const btn = document.getElementById('btn-delete-book');
+        if (btn) {
+          btn.textContent = 'Confirmer la suppression';
+          btn.classList.add('bg-crimsonSoft', 'text-charcoal');
+          btn.classList.remove('text-crimsonSoft');
+        }
+        return;
+      }
+      books = books.filter(x => x.id !== id);
+      saveBooks();
+      closeFormModal();
+      renderApp();
+      showToast('Livre supprimé.');
     }
 
     function onSourceOrStatusChange() {
