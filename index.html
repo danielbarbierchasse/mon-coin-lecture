@@ -463,6 +463,102 @@
     let librarySettings = { ...DEFAULT_SETTINGS };
     let pendingDeleteId = null;
 
+    const DB_NAME = 'mon_coin_lecture_db';
+    const DB_STORE = 'state';
+    let dbPromise = null;
+
+    function openBooksDB() {
+      if (!('indexedDB' in window)) return Promise.resolve(null);
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    function idbGet(key) {
+      return openBooksDB().then((db) => {
+        if (!db) return undefined;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const req = tx.objectStore(DB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(undefined);
+          } catch {
+            resolve(undefined);
+          }
+        });
+      });
+    }
+
+    function idbSet(key, value) {
+      return openBooksDB().then((db) => {
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(DB_STORE, 'readwrite');
+            tx.objectStore(DB_STORE).put(value, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch {
+            resolve(false);
+          }
+        });
+      });
+    }
+
+    function compressDataUrl(dataUrl, maxW = 800, quality = 0.72) {
+      return new Promise((resolve) => {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+          resolve(dataUrl || '');
+          return;
+        }
+        if (dataUrl.length < 180000) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, maxW / (img.width || maxW));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || maxW) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxW) * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    async function optimizeImportedBooks(list) {
+      const out = [];
+      for (const b of list) {
+        const coverUrl = await compressDataUrl(b.coverUrl, 700, 0.72);
+        const backCoverUrl = await compressDataUrl(b.backCoverUrl, 700, 0.65);
+        out.push({ ...b, coverUrl, backCoverUrl });
+      }
+      return out;
+    }
+
     let viewerScale = 1;
     let viewerX = 0;
     let viewerY = 0;
@@ -563,7 +659,7 @@
       event.target.value = '';
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result || ''));
           const rawList = extractBooksArray(parsed);
@@ -576,29 +672,20 @@
             showToast('Aucun livre valide trouvé dans ce JSON');
             return;
           }
-          books = normalized;
-          try {
-            saveBooks();
-          } catch {
-            // Si le localStorage est saturé par les images base64, on garde en mémoire et on tente sans les 4es de couverture
-            books = books.map((b) => ({ ...b, backCoverUrl: '' }));
-            try {
-              saveBooks();
-              showToast(`${books.length} livre(s) importé(s) (4es de couverture non mises en cache)`);
-            } catch {
-              showToast(`${books.length} livre(s) chargés en mémoire (espace stockage plein)`);
-            }
-          }
+          showToast('Optimisation et sauvegarde...');
+          books = await optimizeImportedBooks(normalized);
+          const saved = await saveBooksAsync();
           if (parsed && typeof parsed === 'object' && parsed.settings && typeof parsed.settings === 'object') {
             librarySettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-            try {
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
-            } catch {}
+            await idbSet('settings', librarySettings);
+            try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings)); } catch {}
             loadLibrarySettings();
           }
           renderBooks();
           closeSettingsModal();
-          showToast(`${books.length} livre(s) importé(s)`);
+          showToast(saved
+            ? `${books.length} livre(s) importé(s) et sauvegardé(s)`
+            : `${books.length} livre(s) importé(s) (sauvegarde partielle)`);
         } catch (err) {
           showToast('Impossible de lire ce fichier JSON');
         }
@@ -613,23 +700,42 @@
           const parsed = JSON.parse(raw);
           const list = extractBooksArray(parsed) || (Array.isArray(parsed) ? parsed : []);
           books = list.map(normalizeImportedBook).filter(Boolean);
-          return;
+        } else {
+          books = createDemoBooks();
         }
-      } catch {}
-      books = createDemoBooks();
-      try { saveBooks(); } catch {}
+      } catch {
+        books = createDemoBooks();
+      }
+      idbGet('books').then((stored) => {
+        if (Array.isArray(stored) && stored.length) {
+          books = stored.map(normalizeImportedBook).filter(Boolean);
+          renderBooks();
+        } else if (!localStorage.getItem(STORAGE_KEY)) {
+          saveBooksAsync();
+        }
+      });
     }
 
     function resetDemoBooks() {
       books = createDemoBooks();
-      try { saveBooks(); } catch {}
+      saveBooksAsync();
       closeSettingsModal();
       renderBooks();
       showToast('Livre d’exemple restauré');
     }
 
+    async function saveBooksAsync() {
+      const okIDB = await idbSet('books', books);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+        return true;
+      } catch {
+        return Boolean(okIDB);
+      }
+    }
+
     function saveBooks() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+      saveBooksAsync();
     }
 
     function setTab(tab) {
@@ -1112,7 +1218,7 @@
       if (idx >= 0) books[idx] = entry;
       else books.unshift(entry);
 
-      try { saveBooks(); } catch {}
+      saveBooksAsync();
       closeBookModal();
       renderBooks();
       showToast('Livre enregistré');
@@ -1141,7 +1247,7 @@
     function executePendingDelete() {
       if (!pendingDeleteId) return;
       books = books.filter((b) => b.id !== pendingDeleteId);
-      try { saveBooks(); } catch {}
+      saveBooksAsync();
       closeConfirmDeleteModal();
       closeDetailModal();
       closeBookModal();
@@ -1325,6 +1431,21 @@
         }
       } catch {}
 
+      idbGet('settings').then((stored) => {
+        if (stored && typeof stored === 'object') {
+          librarySettings = { ...DEFAULT_SETTINGS, ...stored };
+          const nameEl = document.getElementById('libName');
+          const portalEl = document.getElementById('libPortalUrl');
+          const searchEl = document.getElementById('libSearchUrl');
+          const accountEl = document.getElementById('libAccountUrl');
+          if (nameEl) nameEl.value = librarySettings.name || '';
+          if (portalEl) portalEl.value = librarySettings.portalUrl || '';
+          if (searchEl) searchEl.value = librarySettings.searchUrl || '';
+          if (accountEl) accountEl.value = librarySettings.accountUrl || '';
+          syncLibraryLinks();
+        }
+      });
+
       const nameEl = document.getElementById('libName');
       const portalEl = document.getElementById('libPortalUrl');
       const searchEl = document.getElementById('libSearchUrl');
@@ -1345,6 +1466,7 @@
         searchUrl: (document.getElementById('libSearchUrl')?.value || '').trim(),
         accountUrl: (document.getElementById('libAccountUrl')?.value || '').trim() || DEFAULT_SETTINGS.accountUrl
       };
+      idbSet('settings', librarySettings);
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings)); } catch {}
       syncLibraryLinks();
       closeSettingsModal();
