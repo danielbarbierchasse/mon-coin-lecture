@@ -32,21 +32,6 @@
       aspect-ratio: 3 / 4;
       position: relative;
       overflow: hidden;
-      border-radius: 10px;
-      background: linear-gradient(145deg, #3b2a2a, #241919);
-      box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.35);
-    }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #12110f;
-      color: #f3efe6;
-      margin: 0;
-      padding-bottom: 88px;
-    }
-    .book-cover {
-      aspect-ratio: 3 / 4;
-      position: relative;
-      overflow: hidden;
       border-radius: 12px;
       background: linear-gradient(145deg, #2a2620, #1b1814);
       box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.38);
@@ -131,7 +116,7 @@
     </div>
   </main>
 
-  <!-- Navigation inférieure (ordre demandé) -->
+  <!-- Navigation inférieure -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#171512]/95 backdrop-blur border-t border-stone-800/90">
     <div class="max-w-xl mx-auto grid grid-cols-4 px-2 py-1.5 gap-1">
       <button id="tab-reading" type="button" onclick="setTab('reading')" class="tab-btn py-2 px-1 rounded-xl text-xs font-medium flex flex-col items-center gap-0.5 transition">
@@ -164,7 +149,6 @@
       <form id="bookForm" onsubmit="saveBookFromForm(event)" class="space-y-4">
         <input id="bookId" type="hidden" />
 
-        <!-- Titre / Auteur / Inverser -->
         <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
           <div>
             <label for="bookTitle" class="block text-xs text-stone-400 mb-1">Titre</label>
@@ -179,7 +163,6 @@
           </button>
         </div>
 
-        <!-- Genres + déroulant principal intégré au champ -->
         <div>
           <label for="bookTags" class="block text-xs text-stone-400 mb-1">Genres / Tags</label>
           <div class="relative">
@@ -202,7 +185,6 @@
           </div>
         </div>
 
-        <!-- Origine, Statut, ISBN -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs text-stone-400 mb-1">Origine</label>
@@ -230,7 +212,6 @@
           </div>
         </div>
 
-        <!-- Emprunt bibliothèque -->
         <div id="libraryFields" class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-stone-900/75 border border-stone-800">
           <div>
             <label class="block text-xs text-stone-400 mb-1">Date d'emprunt</label>
@@ -251,7 +232,6 @@
           </div>
         </div>
 
-        <!-- Prêt -->
         <div id="lentFields" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-stone-900/75 border border-stone-800">
           <div>
             <label class="block text-xs text-stone-400 mb-1">Prêté à</label>
@@ -263,9 +243,7 @@
           </div>
         </div>
 
-        <!-- Bloc Photos : Jaquette (avant) & 4e de couverture (arrière) bien séparés -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <!-- Jaquette / Couverture -->
           <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800 space-y-2.5">
             <div class="flex items-center justify-between">
               <label class="text-xs font-medium text-amber-100">Jaquette (couverture)</label>
@@ -301,7 +279,6 @@
             </div>
           </div>
 
-          <!-- 4e de couverture -->
           <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800 space-y-2.5">
             <div class="flex items-center justify-between">
               <label class="text-xs font-medium text-amber-100">4e de couverture</label>
@@ -327,13 +304,11 @@
           </div>
         </div>
 
-        <!-- Notes -->
         <div>
           <label class="block text-xs text-stone-400 mb-1">Notes</label>
           <textarea id="bookNotes" rows="3" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-sm"></textarea>
         </div>
 
-        <!-- Actions -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-800">
           <div class="flex items-center gap-2">
             <button id="deleteBookBtn" type="button" onclick="deleteCurrentBook()" class="hidden px-3 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-200 text-xs font-medium">
@@ -357,7 +332,7 @@
     <div id="detailContent" class="max-w-xl mx-auto bg-[#1b1916] border border-stone-700 rounded-2xl p-4 sm:p-6 space-y-4"></div>
   </div>
 
-  <!-- Modale Paramètres & Réseau 30+ -->
+  <!-- Modale Paramètres -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto">
     <div class="max-w-lg mx-auto bg-[#1b1916] border border-stone-700 rounded-2xl p-4 sm:p-6 space-y-4">
       <div class="flex items-center justify-between">
@@ -382,7 +357,6 @@
           <input id="libAccountUrl" type="url" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700" />
         </div>
 
-        <!-- Sauvegarde / Import / Export JSON -->
         <div class="pt-3 border-t border-stone-800 space-y-2">
           <p class="text-xs font-medium text-amber-100">Sauvegarde des données (JSON)</p>
           <div class="flex flex-wrap items-center gap-2">
@@ -394,7 +368,7 @@
             </button>
             <input id="importJsonInput" type="file" accept="application/json,.json" onchange="importBooksJSON(event)" class="hidden" />
           </div>
-          <p class="text-[11px] text-stone-400">Permet de sauvegarder ou restaurer toute ta bibliothèque et tes paramètres.</p>
+          <p class="text-[11px] text-stone-400">Compatible avec les anciens exports (borrowedDate, status to_read, images base64).</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-2">
@@ -407,7 +381,7 @@
     </div>
   </div>
 
-  <!-- Visionneuse plein écran avec zoom tactile + Mac -->
+  <!-- Visionneuse plein écran -->
   <div id="imageViewer" class="fixed inset-0 z-[60] hidden bg-black/95 flex flex-col items-center justify-center p-4">
     <div class="absolute top-4 inset-x-4 flex items-center justify-between gap-2">
       <span id="viewerCaption" class="text-xs sm:text-sm text-stone-300 truncate"></span>
@@ -478,51 +452,6 @@
           rating: 4,
           favorite: true,
           notes: 'Emprunté au réseau Trente et +. À rendre dans 5 jours.'
-        },
-        {
-          id: 'demo_2',
-          title: 'Carnets de pierre',
-          author: 'Camille Laurent',
-          source: 'personal',
-          status: 'reading',
-          isbn: '9782070000028',
-          tags: ['Roman'],
-          coverUrl: 'https://placehold.co/450x600/4a3525/fef3c7?text=Carnets%0Ade+pierre',
-          backCoverUrl: 'https://placehold.co/450x600/2b2119/e7e5e4?text=4e+de+couverture%0A%0ARecits+de+voyage',
-          rating: 5,
-          favorite: false,
-          notes: 'Mon exemplaire perso. Cliquer sur Lu pour le passer dans Bibliothèque.'
-        },
-        {
-          id: 'demo_3',
-          title: 'La Cité des brumes',
-          author: 'Henri Delacroix',
-          source: 'library',
-          status: 'read',
-          isbn: '9782070000035',
-          borrowDate: addD(-40),
-          dueDate: addD(-12),
-          returned: true,
-          tags: ['Histoire', 'Roman'],
-          coverUrl: 'https://placehold.co/450x600/29382b/ecfdf5?text=La+Cite%0Ades+brumes',
-          backCoverUrl: '',
-          rating: 4,
-          favorite: false,
-          notes: 'Déjà rendu à la bibliothèque (pastille Biblio dans Bibliothèque).'
-        },
-        {
-          id: 'demo_4',
-          title: 'Atlas des étoiles lointaines',
-          author: 'Nadia Benali',
-          source: 'gift',
-          status: 'read',
-          isbn: '9782070000042',
-          tags: ['Science-Fiction'],
-          coverUrl: 'https://placehold.co/450x600/31254a/ede9fe?text=Atlas+des%0Aetoiles',
-          backCoverUrl: '',
-          rating: 5,
-          favorite: true,
-          notes: 'Offert pour mon anniversaire, gardé à la maison.'
         }
       ];
     }
@@ -559,7 +488,6 @@
       const author = String(raw.author || raw.auteur || '').trim();
       if (!title && !author) return null;
 
-      // Normalisation des tags / genres (chaîne ou tableau)
       let tags = [];
       const rawTags = raw.tags ?? raw.genres ?? raw.genre ?? raw.categories;
       if (Array.isArray(rawTags)) {
@@ -568,22 +496,32 @@
         tags = rawTags.split(',').map((t) => t.trim()).filter(Boolean);
       }
 
-      // Normalisation de l'origine
       let source = String(raw.source || raw.origin || raw.origine || 'personal').toLowerCase();
       if (source.includes('biblio') || source === 'library' || source === 'emprunt') source = 'library';
       else if (source.includes('cadeau') || source === 'gift') source = 'gift';
       else source = 'personal';
 
-      // Normalisation du statut
       let status = String(raw.status || raw.statut || '').toLowerCase();
-      if (status.includes('envie') || status === 'wishlist' || status === 'to_read') status = 'wishlist';
+      if (status.includes('envie') || status === 'wishlist') status = 'wishlist';
       else if (status.includes('pret') || status.includes('prêt') || status === 'lent') status = 'lent';
       else if (status === 'read' || status === 'lu' || status === 'finished' || status === 'done') status = 'read';
+      else if (status === 'to_read') status = 'reading';
       else status = 'reading';
 
       const returned = Boolean(
-        raw.returned ?? raw.rendu ?? raw.isReturned ?? (source === 'library' && status === 'read' && raw.returned !== false)
+        raw.returned ?? raw.rendu ?? raw.isReturned ?? false
       );
+
+      const borrowDate = String(
+        raw.borrowDate || raw.borrowedDate || raw.dateEmprunt || raw.emprunt || ''
+      ).trim();
+
+      const dueDate = String(
+        raw.dueDate || raw.returnDate || raw.dateRetour || raw.retour || ''
+      ).trim();
+
+      const lentTo = String(raw.lentTo || raw.preteA || raw.borrower || '').trim();
+      const lentDate = String(raw.lentDate || raw.datePret || '').trim();
 
       return {
         id: String(raw.id || ('imp_' + Date.now() + '_' + index)),
@@ -592,11 +530,11 @@
         source,
         status: (source === 'library' && returned) ? 'read' : status,
         isbn: String(raw.isbn || raw.ISBN || '').trim(),
-        borrowDate: String(raw.borrowDate || raw.dateEmprunt || raw.emprunt || ''),
-        dueDate: String(raw.dueDate || raw.returnDate || raw.dateRetour || raw.retour || ''),
+        borrowDate,
+        dueDate,
         returned,
-        lentTo: String(raw.lentTo || raw.preteA || raw.borrower || '').trim(),
-        lentDate: String(raw.lentDate || raw.datePret || ''),
+        lentTo: lentTo || (status === 'lent' ? 'Emprunteur' : ''),
+        lentDate,
         tags,
         coverUrl: String(raw.coverUrl || raw.cover || raw.jaquette || raw.image || raw.img || '').trim(),
         backCoverUrl: String(raw.backCoverUrl || raw.backCover || raw.quatrieme || raw.backImage || '').trim(),
@@ -613,7 +551,6 @@
       for (const c of candidates) {
         if (Array.isArray(c)) return c;
       }
-      // Si l'objet est un dictionnaire de livres (ex: { id1: {...}, id2: {...} })
       const vals = Object.values(parsed).filter((v) => v && typeof v === 'object' && !Array.isArray(v));
       if (vals.length && vals.some((v) => 'title' in v || 'titre' in v || 'author' in v || 'auteur' in v)) {
         return vals;
@@ -640,10 +577,23 @@
             return;
           }
           books = normalized;
-          saveBooks();
+          try {
+            saveBooks();
+          } catch {
+            // Si le localStorage est saturé par les images base64, on garde en mémoire et on tente sans les 4es de couverture
+            books = books.map((b) => ({ ...b, backCoverUrl: '' }));
+            try {
+              saveBooks();
+              showToast(`${books.length} livre(s) importé(s) (4es de couverture non mises en cache)`);
+            } catch {
+              showToast(`${books.length} livre(s) chargés en mémoire (espace stockage plein)`);
+            }
+          }
           if (parsed && typeof parsed === 'object' && parsed.settings && typeof parsed.settings === 'object') {
             librarySettings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
+            try {
+              localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
+            } catch {}
             loadLibrarySettings();
           }
           renderBooks();
@@ -660,20 +610,22 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          books = JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          const list = extractBooksArray(parsed) || (Array.isArray(parsed) ? parsed : []);
+          books = list.map(normalizeImportedBook).filter(Boolean);
           return;
         }
       } catch {}
       books = createDemoBooks();
-      saveBooks();
+      try { saveBooks(); } catch {}
     }
 
     function resetDemoBooks() {
       books = createDemoBooks();
-      saveBooks();
+      try { saveBooks(); } catch {}
       closeSettingsModal();
       renderBooks();
-      showToast('4 livres d’exemple restaurés');
+      showToast('Livre d’exemple restauré');
     }
 
     function saveBooks() {
@@ -789,7 +741,7 @@
       const b = books.find((x) => x.id === id);
       if (!b) return;
       b.status = 'read';
-      saveBooks();
+      try { saveBooks(); } catch {}
       renderBooks();
       showToast('Déplacé dans Bibliothèque');
     }
@@ -798,7 +750,7 @@
       const b = books.find((x) => x.id === id);
       if (!b) return;
       b.status = b.status === 'read' ? 'reading' : 'read';
-      saveBooks();
+      try { saveBooks(); } catch {}
       renderBooks();
       showToast(b.status === 'read' ? 'Marqué lu (reste dans En cours jusqu’au rendu)' : 'Remis en cours');
     }
@@ -808,7 +760,7 @@
       if (!b) return;
       b.returned = true;
       b.status = 'read';
-      saveBooks();
+      try { saveBooks(); } catch {}
       renderBooks();
       showToast('Rendu → Bibliothèque');
     }
@@ -1160,7 +1112,7 @@
       if (idx >= 0) books[idx] = entry;
       else books.unshift(entry);
 
-      saveBooks();
+      try { saveBooks(); } catch {}
       closeBookModal();
       renderBooks();
       showToast('Livre enregistré');
@@ -1189,7 +1141,7 @@
     function executePendingDelete() {
       if (!pendingDeleteId) return;
       books = books.filter((b) => b.id !== pendingDeleteId);
-      saveBooks();
+      try { saveBooks(); } catch {}
       closeConfirmDeleteModal();
       closeDetailModal();
       closeBookModal();
@@ -1393,7 +1345,7 @@
         searchUrl: (document.getElementById('libSearchUrl')?.value || '').trim(),
         accountUrl: (document.getElementById('libAccountUrl')?.value || '').trim() || DEFAULT_SETTINGS.accountUrl
       };
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings));
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings)); } catch {}
       syncLibraryLinks();
       closeSettingsModal();
       showToast('Paramètres enregistrés');
