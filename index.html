@@ -526,6 +526,7 @@
     let realtimeChannel = null;
     let isSyncing = false;
     let pendingDeleteId = null;
+    let expandedAuthorKey = null;
 
     const DB_NAME = 'mon_coin_lecture_db';
     const DB_STORE = 'state';
@@ -1061,12 +1062,28 @@
 
     function setTab(tab) {
       currentTab = tab;
+      expandedAuthorKey = null;
       document.getElementById('searchBarWrap').classList.toggle('hidden', tab !== 'library');
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         const active = btn.id === 'tab-' + tab;
         btn.className = 'tab-btn py-2 px-1 rounded-xl text-xs font-medium flex flex-col items-center gap-0.5 transition ' +
           (active ? 'bg-amber-500/15 text-amber-300' : 'text-stone-400 hover:text-stone-200');
       });
+      renderBooks();
+    }
+
+    function normalizeAuthorKey(author) {
+      const clean = String(author || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      return clean || '__unknown__';
+    }
+
+    function openAuthorGroup(authorKey) {
+      expandedAuthorKey = authorKey;
+      renderBooks();
+    }
+
+    function closeAuthorGroup() {
+      expandedAuthorKey = null;
       renderBooks();
     }
 
@@ -1113,7 +1130,7 @@
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      grid.innerHTML = filtered.map((b) => {
+      const renderSingleCard = (b) => {
         const cover = b.coverUrl || 'https://placehold.co/300x400/3b2a2a/f3efe6?text=' + encodeURIComponent(b.title || 'Livre');
         const isPersonalInReading = currentTab === 'reading' && b.source !== 'library';
         const isLibraryInReading = currentTab === 'reading' && b.source === 'library';
@@ -1161,7 +1178,72 @@
             ` : ''}
           </article>
         `;
-      }).join('');
+      };
+
+      // Regroupement par auteur dans l'onglet Bibliothèque (si pas de recherche active)
+      if (currentTab === 'library' && !q) {
+        const groups = new Map();
+        filtered.forEach((b) => {
+          const key = normalizeAuthorKey(b.author);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(b);
+        });
+
+        if (expandedAuthorKey && groups.has(expandedAuthorKey)) {
+          const groupBooks = groups.get(expandedAuthorKey);
+          const authorLabel = groupBooks[0]?.author || 'Auteur inconnu';
+          grid.innerHTML = `
+            <div class="col-span-full flex items-center justify-between gap-2 pb-1">
+              <button type="button" onclick="closeAuthorGroup()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-amber-100">
+                ← Retour
+              </button>
+              <p class="text-xs sm:text-sm font-medium text-stone-200 truncate">
+                ${escapeHTML(authorLabel)} <span class="text-stone-400">(${groupBooks.length} livres)</span>
+              </p>
+            </div>
+            ${groupBooks.map(renderSingleCard).join('')}
+          `;
+          return;
+        } else {
+          expandedAuthorKey = null;
+        }
+
+        const cards = [];
+        for (const [key, list] of groups.entries()) {
+          if (list.length === 1 || key === '__unknown__') {
+            list.forEach((b) => cards.push(renderSingleCard(b)));
+          } else {
+            const first = list[0];
+            const second = list[1];
+            const cover1 = first.coverUrl || 'https://placehold.co/300x400/3b2a2a/f3efe6?text=' + encodeURIComponent(first.title || 'Livre');
+            const cover2 = second?.coverUrl || cover1;
+            const authorLabel = first.author || 'Auteur inconnu';
+            cards.push(`
+              <article class="book-card flex flex-col gap-2 cursor-pointer" onclick="openAuthorGroup('${escapeHTML(key)}')">
+                <div class="relative pt-1.5 pr-1.5">
+                  <div class="absolute top-0 right-0 bottom-1.5 left-1.5 rounded-xl overflow-hidden border border-stone-700/80 opacity-60 rotate-2 bg-stone-900">
+                    <img src="${escapeHTML(cover2)}" onerror="this.src='https://placehold.co/300x400/3b2a2a/f3efe6?text=Livre'" alt="" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="book-cover relative z-10">
+                    <img src="${escapeHTML(cover1)}" onerror="this.src='https://placehold.co/300x400/3b2a2a/f3efe6?text=Livre'" alt="${escapeHTML(authorLabel)}" class="w-full h-full object-cover" />
+                    <span class="absolute top-1.5 right-1.5 z-10 px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-bold shadow">
+                      ${list.length}
+                    </span>
+                  </div>
+                </div>
+                <div class="min-w-0 px-0.5">
+                  <h3 class="font-serif-title text-xs sm:text-sm font-semibold text-amber-50 truncate">${escapeHTML(authorLabel)}</h3>
+                  <p class="text-[11px] text-amber-300/90 truncate">${list.length} livres · Voir tout</p>
+                </div>
+              </article>
+            `);
+          }
+        }
+        grid.innerHTML = cards.join('');
+        return;
+      }
+
+      grid.innerHTML = filtered.map(renderSingleCard).join('');
     }
 
     function markPersonalRead(id) {
