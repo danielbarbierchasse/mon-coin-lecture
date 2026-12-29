@@ -527,15 +527,36 @@
     let isSyncing = false;
     let pendingDeleteId = null;
     let expandedAuthorKey = null;
+    let deletedBookIds = new Set();
+    const DELETED_KEY = 'mon_coin_lecture_deleted_v1';
 
-    const DB_NAME = 'mon_coin_lecture_db';
-    const DB_STORE = 'state';
+    function loadDeletedIds() {
+      try {
+        const raw = localStorage.getItem(DELETED_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) deletedBookIds = new Set(arr);
+        }
+      } catch {}
+    }
+
+    function saveDeletedIds() {
+      try {
+        localStorage.setItem(DELETED_KEY, JSON.stringify(Array.from(deletedBookIds)));
+      } catch {}
+    }
+
+    const DB_NAME = 'mon_coin_lecture_db_v1';
+    const DB_STORE = 'kv';
     let dbPromise = null;
 
     function openBooksDB() {
-      if (!('indexedDB' in window)) return Promise.resolve(null);
       if (dbPromise) return dbPromise;
       dbPromise = new Promise((resolve) => {
+        if (!('indexedDB' in window)) {
+          resolve(null);
+          return;
+        }
         try {
           const req = indexedDB.open(DB_NAME, 1);
           req.onupgradeneeded = () => {
@@ -948,7 +969,16 @@
           schema: 'public',
           table: 'books',
           filter: `user_id=eq.${supabaseUser.id}`
-        }, () => {
+        }, (payload) => {
+          if (payload?.eventType === 'DELETE' && payload?.old?.id) {
+            const id = String(payload.old.id);
+            deletedBookIds.add(id);
+            saveDeletedIds();
+            books = books.filter((b) => b.id !== id);
+            saveBooksAsync();
+            renderBooks();
+            return;
+          }
           syncWithSupabase(false);
         })
         .subscribe();
@@ -1017,6 +1047,12 @@
 
         const allIds = new Set([...remoteMap.keys(), ...localMap.keys()]);
         for (const id of allIds) {
+          if (deletedBookIds.has(id)) {
+            if (remoteMap.has(id)) {
+              await deleteBookFromSupabase(id);
+            }
+            continue;
+          }
           const loc = localMap.get(id);
           const rem = remoteMap.get(id);
           if (loc && !rem) {
@@ -1733,6 +1769,8 @@
     function executePendingDelete() {
       if (!pendingDeleteId) return;
       const deletedId = pendingDeleteId;
+      deletedBookIds.add(deletedId);
+      saveDeletedIds();
       books = books.filter((b) => b.id !== deletedId);
       saveBooksAsync();
       deleteBookFromSupabase(deletedId);
@@ -2057,6 +2095,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
+      loadDeletedIds();
       loadLibrarySettings();
       await loadSupabaseConfig();
       initViewerTouchZoom();
