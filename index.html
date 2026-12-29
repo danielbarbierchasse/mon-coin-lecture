@@ -466,10 +466,60 @@
   <!-- Toast -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-xl bg-stone-900 border border-amber-500/60 text-xs sm:text-sm text-amber-50 shadow-lg"></div>
 
+  <!-- Modale choix lecteur (D / C) -->
+  <div id="readerPickerModal" class="fixed inset-0 z-[72] hidden bg-black/75 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="w-full max-w-xs bg-[#1b1916] border border-stone-700 rounded-2xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-serif-title text-base font-semibold text-amber-50">Lu par…</h3>
+        <button type="button" onclick="closeReaderPicker()" class="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs text-stone-300">Fermer</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="pickerBtnD" type="button" onclick="toggleReaderSelection('D')" class="py-2.5 rounded-xl border text-xs font-semibold transition">
+          Daniel
+        </button>
+        <button id="pickerBtnC" type="button" onclick="toggleReaderSelection('C')" class="py-2.5 rounded-xl border text-xs font-semibold transition">
+          Claude
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="clearReaderSelection()" class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs text-stone-400">
+          Aucune
+        </button>
+        <button type="button" onclick="confirmReaderPicker()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-semibold">
+          Valider
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Scan ISBN (caméra en direct) -->
+  <div id="isbnScannerModal" class="fixed inset-0 z-[68] hidden bg-black/90 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="w-full max-w-sm bg-[#1b1916] border border-stone-700 rounded-2xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-serif-title text-base font-semibold text-amber-50">Scanner le code-barres</h3>
+        <button type="button" onclick="closeISBNScanner()" class="px-3 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs text-stone-200">Fermer</button>
+      </div>
+      <div class="relative rounded-xl overflow-hidden bg-black aspect-[4/3] border border-stone-800">
+        <video id="isbnVideo" class="w-full h-full object-cover" autoplay playsinline muted></video>
+        <div class="pointer-events-none absolute inset-x-8 inset-y-12 border-2 border-amber-400/80 rounded-xl shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"></div>
+      </div>
+      <p id="isbnScannerHint" class="text-xs text-stone-300 text-center">Place le code-barres (EAN-13 / ISBN) dans le cadre.</p>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="closeISBNScanner(); scanISBNFromPhoto()" class="flex-1 px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs text-stone-200">
+          Utiliser une photo
+        </button>
+        <button type="button" onclick="closeISBNScanner()" class="px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-700 text-xs text-stone-300">
+          Annuler
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'mon_coin_lecture_books_v2';
     const SETTINGS_KEY = 'mon_coin_lecture_settings_v1';
     const SUPABASE_CFG_KEY = 'mon_coin_lecture_supabase_v1';
+    const DELETED_KEY = 'mon_coin_lecture_deleted_v1';
 
     const DEFAULT_SETTINGS = {
       name: 'Bibliothèques Réseau Trente et +',
@@ -528,7 +578,107 @@
     let pendingDeleteId = null;
     let expandedAuthorKey = null;
     let deletedBookIds = new Set();
-    const DELETED_KEY = 'mon_coin_lecture_deleted_v1';
+    let readerPickerBookId = null;
+    let readerPickerMode = 'personal';
+    let readerPickerSelection = new Set();
+
+    function normalizeReadBy(raw) {
+      const list = Array.isArray(raw) ? raw : [];
+      const out = [];
+      for (const item of list) {
+        const v = String(item || '').trim().toUpperCase();
+        if ((v === 'D' || v === 'C') && !out.includes(v)) out.push(v);
+      }
+      return out;
+    }
+
+    function openReaderPicker(bookId, mode) {
+      const b = books.find((x) => x.id === bookId);
+      if (!b) return;
+      readerPickerBookId = bookId;
+      readerPickerMode = mode;
+      readerPickerSelection = new Set(normalizeReadBy(b.readBy));
+      renderReaderPickerButtons();
+      document.getElementById('readerPickerModal')?.classList.remove('hidden');
+    }
+
+    function closeReaderPicker() {
+      readerPickerBookId = null;
+      readerPickerSelection = new Set();
+      document.getElementById('readerPickerModal')?.classList.add('hidden');
+    }
+
+    function renderReaderPickerButtons() {
+      const btnD = document.getElementById('pickerBtnD');
+      const btnC = document.getElementById('pickerBtnC');
+      const hasD = readerPickerSelection.has('D');
+      const hasC = readerPickerSelection.has('C');
+      if (btnD) {
+        btnD.className = 'py-2.5 rounded-xl border text-xs font-semibold transition ' + (
+          hasD
+            ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+            : 'bg-stone-900 border-stone-700 text-stone-300 hover:bg-stone-800'
+        );
+      }
+      if (btnC) {
+        btnC.className = 'py-2.5 rounded-xl border text-xs font-semibold transition ' + (
+          hasC
+            ? 'bg-rose-500/25 border-rose-400 text-rose-200'
+            : 'bg-stone-900 border-stone-700 text-stone-300 hover:bg-stone-800'
+        );
+      }
+    }
+
+    function toggleReaderSelection(code) {
+      if (readerPickerSelection.has(code)) readerPickerSelection.delete(code);
+      else readerPickerSelection.add(code);
+      renderReaderPickerButtons();
+    }
+
+    function clearReaderSelection() {
+      readerPickerSelection.clear();
+      renderReaderPickerButtons();
+    }
+
+    function confirmReaderPicker() {
+      const id = readerPickerBookId;
+      const mode = readerPickerMode;
+      const selected = Array.from(readerPickerSelection);
+      closeReaderPicker();
+      if (!id) return;
+      const b = books.find((x) => x.id === id);
+      if (!b) return;
+      b.readBy = selected;
+      if (mode === 'personal') {
+        b.status = 'read';
+        b.updatedAt = new Date().toISOString();
+        saveBooks();
+        upsertBookToSupabase(b);
+        renderBooks();
+        showToast('Déplacé dans Bibliothèque');
+      } else {
+        b.status = 'read';
+        b.updatedAt = new Date().toISOString();
+        saveBooks();
+        upsertBookToSupabase(b);
+        renderBooks();
+        showToast('Marqué lu (reste dans En cours jusqu’au rendu)');
+      }
+    }
+
+    function toggleBookReaderInDetail(bookId, code) {
+      const b = books.find((x) => x.id === bookId);
+      if (!b) return;
+      const set = new Set(normalizeReadBy(b.readBy));
+      if (set.has(code)) set.delete(code);
+      else set.add(code);
+      b.readBy = Array.from(set);
+      b.updatedAt = new Date().toISOString();
+      saveBooks();
+      upsertBookToSupabase(b);
+      renderDetailModalContent(b);
+      renderBooks();
+    }
 
     function loadDeletedIds() {
       try {
@@ -714,6 +864,7 @@
         backCoverText: String(raw.backCoverText || raw.backText || raw.fourthCoverText || '').trim(),
         rating: Number(raw.rating ?? raw.note ?? 0) || 0,
         favorite: Boolean(raw.favorite ?? raw.coupDeCoeur ?? raw.fav ?? false),
+        readBy: normalizeReadBy(raw.readBy ?? raw.read_by ?? raw.readers),
         notes: String(raw.notes || raw.noteText || raw.comment || raw.resume || '').trim(),
         updatedAt: String(raw.updatedAt || raw.updated_at || new Date().toISOString())
       };
@@ -1170,7 +1321,15 @@
         const cover = b.coverUrl || 'https://placehold.co/300x400/3b2a2a/f3efe6?text=' + encodeURIComponent(b.title || 'Livre');
         const isPersonalInReading = currentTab === 'reading' && b.source !== 'library';
         const isLibraryInReading = currentTab === 'reading' && b.source === 'library';
+        const isLentTab = currentTab === 'lent';
         const showReturnedBadge = currentTab === 'library' && b.source === 'library' && b.returned;
+        const readers = normalizeReadBy(b.readBy);
+        const badgesHtml = readers.length ? `
+          <div class="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1">
+            ${readers.includes('D') ? `<span class="w-5 h-5 rounded-full bg-amber-500 text-stone-950 text-[10px] font-bold flex items-center justify-center shadow ring-1 ring-black/40">D</span>` : ''}
+            ${readers.includes('C') ? `<span class="w-5 h-5 rounded-full bg-rose-500 text-stone-950 text-[10px] font-bold flex items-center justify-center shadow ring-1 ring-black/40">C</span>` : ''}
+          </div>
+        ` : '';
 
         let dueLabel = '';
         let dueClass = 'text-amber-400';
@@ -1191,10 +1350,12 @@
               <img src="${escapeHTML(cover)}" onerror="this.src='https://placehold.co/300x400/3b2a2a/f3efe6?text=Livre'" alt="${escapeHTML(b.title)}" class="w-full h-full object-cover" />
               ${showReturnedBadge ? `<span class="absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-md bg-stone-950/85 text-[10px] text-stone-200 border border-stone-700">Biblio</span>` : ''}
               ${b.favorite ? `<span class="absolute top-1.5 right-1.5 z-10 text-xs">♥</span>` : ''}
+              ${badgesHtml}
             </div>
             <div class="min-w-0 px-0.5">
               <h3 class="font-serif-title text-xs sm:text-sm font-semibold text-amber-50 truncate">${escapeHTML(b.title)}</h3>
               <p class="text-[11px] text-stone-400 truncate">${escapeHTML(b.author || 'Auteur inconnu')}</p>
+              ${isLentTab && b.lentTo ? `<p class="text-[11px] text-amber-300/90 truncate mt-0.5">Prêté à ${escapeHTML(b.lentTo)}</p>` : ''}
               ${dueLabel ? `<p class="text-[11px] font-semibold ${dueClass} mt-1">${escapeHTML(dueLabel)}</p>` : ''}
             </div>
             ${isPersonalInReading ? `
@@ -1211,6 +1372,11 @@
                   Rendu
                 </button>
               </div>
+            ` : ''}
+            ${isLentTab ? `
+              <button type="button" onclick="markLentReturned('${escapeHTML(b.id)}')" class="w-full py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 border border-stone-700 text-stone-100 text-[11px] font-medium transition">
+                Rendu
+              </button>
             ` : ''}
           </article>
         `;
@@ -1285,23 +1451,22 @@
     function markPersonalRead(id) {
       const b = books.find((x) => x.id === id);
       if (!b) return;
-      b.status = 'read';
-      b.updatedAt = new Date().toISOString();
-      try { saveBooks(); } catch {}
-      upsertBookToSupabase(b);
-      renderBooks();
-      showToast('Déplacé dans Bibliothèque');
+      openReaderPicker(id, 'personal');
     }
 
     function toggleLibraryRead(id) {
       const b = books.find((x) => x.id === id);
       if (!b) return;
-      b.status = b.status === 'read' ? 'reading' : 'read';
-      b.updatedAt = new Date().toISOString();
-      try { saveBooks(); } catch {}
-      upsertBookToSupabase(b);
-      renderBooks();
-      showToast(b.status === 'read' ? 'Marqué lu (reste dans En cours jusqu’au rendu)' : 'Remis en cours');
+      if (b.status === 'read') {
+        b.status = 'reading';
+        b.updatedAt = new Date().toISOString();
+        try { saveBooks(); } catch {}
+        upsertBookToSupabase(b);
+        renderBooks();
+        showToast('Remis en cours');
+        return;
+      }
+      openReaderPicker(id, 'library');
     }
 
     function markLibraryReturned(id) {
@@ -1316,12 +1481,25 @@
       showToast('Rendu → Bibliothèque');
     }
 
+    function markLentReturned(id) {
+      const b = books.find((x) => x.id === id);
+      if (!b) return;
+      b.status = 'read';
+      b.lentTo = '';
+      b.lentDate = '';
+      if (b.source === 'library') {
+        b.returned = true;
+      }
+      b.updatedAt = new Date().toISOString();
+      try { saveBooks(); } catch {}
+      upsertBookToSupabase(b);
+      renderBooks();
+      showToast('Prêt terminé → Bibliothèque');
+    }
+
     function renderReminderBanner() {
       const banner = document.getElementById('reminderBanner');
-      if (currentTab !== 'reading') {
-        banner.classList.add('hidden');
-        return;
-      }
+      if (!banner) return;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const activeLoans = books.filter((b) => b.source === 'library' && !b.returned && b.dueDate);
@@ -1570,84 +1748,38 @@
         }
         const text = (await navigator.clipboard.readText()).trim();
         if (text) {
-          if (/^https?:\/\//i.test(text) || text.startsWith('data:image/')) {
-            formBackCoverData = text;
-            updateBackCoverUI();
-            showToast('Lien collé pour la 4e de couverture');
-          } else {
-            const ta = document.getElementById('bookBackCoverText');
-            if (ta) {
-              ta.value = ta.value ? `${ta.value}\n\n${text}` : text;
-              showToast('Texte collé dans la 4e de couverture');
-            }
-          }
+          formBackCoverData = text;
+          updateBackCoverUI();
+          showToast('Lien collé pour la 4e de couverture');
         } else {
           showToast('Presse-papiers vide');
         }
       } catch {
-        showToast('Maintiens appuyé dans le champ pour coller');
+        showToast('Utilise le collage natif dans le champ');
       }
     }
 
-    async function handleCoverPaste(event) {
-      const items = event.clipboardData?.items;
-      if (!items) return;
-      for (const item of items) {
-        if (item.type && item.type.startsWith('image/')) {
-          event.preventDefault();
-          const file = item.getAsFile();
-          if (!file) return;
-          try {
-            const dataUrl = await compressImageFile(file);
-            document.getElementById('bookCoverUrl').value = dataUrl;
-            updateCoverPreview();
-            showToast('Image collée pour la jaquette');
-          } catch {
-            showToast('Impossible de coller cette image');
-          }
-          return;
-        }
+    let isbnStream = null;
+    let isbnScanLoop = null;
+    let isbnScanning = false;
+
+    function closeISBNScanner() {
+      isbnScanning = false;
+      if (isbnScanLoop) {
+        cancelAnimationFrame(isbnScanLoop);
+        isbnScanLoop = null;
       }
+      if (isbnStream) {
+        isbnStream.getTracks().forEach((t) => t.stop());
+        isbnStream = null;
+      }
+      const video = document.getElementById('isbnVideo');
+      if (video) video.srcObject = null;
+      const modal = document.getElementById('isbnScannerModal');
+      if (modal) modal.classList.add('hidden');
     }
 
-    async function pasteCoverFromClipboard() {
-      if (!navigator.clipboard) {
-        showToast('Maintiens appuyé dans le champ pour coller');
-        return;
-      }
-      try {
-        if (navigator.clipboard.read) {
-          const items = await navigator.clipboard.read();
-          for (const item of items) {
-            const imgType = item.types.find((t) => t.startsWith('image/'));
-            if (imgType) {
-              const blob = await item.getType(imgType);
-              const dataUrl = await compressImageFile(blob);
-              document.getElementById('bookCoverUrl').value = dataUrl;
-              updateCoverPreview();
-              showToast('Image collée pour la jaquette');
-              return;
-            }
-          }
-        }
-        const text = (await navigator.clipboard.readText()).trim();
-        if (text) {
-          document.getElementById('bookCoverUrl').value = text;
-          updateCoverPreview();
-          showToast('Lien collé pour la jaquette');
-        } else {
-          showToast('Presse-papiers vide');
-        }
-      } catch {
-        showToast('Maintiens appuyé dans le champ pour coller');
-      }
-    }
-
-    function scanISBN() {
-      if (!('BarcodeDetector' in window)) {
-        showToast('Scan ISBN non supporté sur ce navigateur');
-        return;
-      }
+    function scanISBNFromPhoto() {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/*';
@@ -1655,6 +1787,10 @@
       input.onchange = async () => {
         const file = input.files?.[0];
         if (!file) return;
+        if (!('BarcodeDetector' in window)) {
+          showToast('Décodage photo non supporté ici : saisis l’ISBN à la main');
+          return;
+        }
         try {
           const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
           const bmp = await createImageBitmap(file);
@@ -1663,13 +1799,66 @@
             document.getElementById('bookIsbn').value = codes[0].rawValue;
             showToast('ISBN détecté : ' + codes[0].rawValue);
           } else {
-            showToast('Aucun code-barres détecté');
+            showToast('Aucun code-barres détecté sur la photo');
           }
         } catch {
-          showToast('Erreur lors du scan');
+          showToast('Erreur lors de la lecture de la photo');
         }
       };
       input.click();
+    }
+
+    async function scanISBN() {
+      const canLiveScan = Boolean(navigator.mediaDevices?.getUserMedia && 'BarcodeDetector' in window);
+      if (!canLiveScan) {
+        scanISBNFromPhoto();
+        return;
+      }
+
+      const modal = document.getElementById('isbnScannerModal');
+      const video = document.getElementById('isbnVideo');
+      const hint = document.getElementById('isbnScannerHint');
+      if (!modal || !video) {
+        scanISBNFromPhoto();
+        return;
+      }
+
+      try {
+        modal.classList.remove('hidden');
+        if (hint) hint.textContent = 'Ouverture de la caméra...';
+        isbnStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = isbnStream;
+        await video.play();
+        if (hint) hint.textContent = 'Place le code-barres (EAN-13 / ISBN) dans le cadre.';
+
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
+        isbnScanning = true;
+
+        const tick = async () => {
+          if (!isbnScanning) return;
+          if (video.readyState >= 2) {
+            try {
+              const codes = await detector.detect(video);
+              if (codes?.[0]?.rawValue) {
+                const value = codes[0].rawValue;
+                document.getElementById('bookIsbn').value = value;
+                closeISBNScanner();
+                showToast('ISBN détecté : ' + value);
+                return;
+              }
+            } catch {}
+          }
+          isbnScanLoop = requestAnimationFrame(tick);
+        };
+        isbnScanLoop = requestAnimationFrame(tick);
+      } catch {
+        closeISBNScanner();
+        showToast('Caméra indisponible, ouverture photo...');
+        scanISBNFromPhoto();
+      }
     }
 
     function openBookModal(bookId = null) {
@@ -1731,6 +1920,7 @@
         backCoverText: document.getElementById('bookBackCoverText').value.trim(),
         rating: formRating,
         favorite: document.getElementById('bookFavorite').checked,
+        readBy: normalizeReadBy(books.find((x) => x.id === id)?.readBy),
         notes: document.getElementById('bookNotes').value.trim(),
         updatedAt: new Date().toISOString()
       };
@@ -1863,6 +2053,16 @@
         `}
 
         ${b.notes ? `<p class="text-sm text-stone-200 whitespace-pre-line bg-stone-900/70 p-3 rounded-xl border border-stone-800">${escapeHTML(b.notes)}</p>` : ''}
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-xs text-stone-400 mr-1">Lu par :</span>
+          <button type="button" onclick="toggleBookReaderInDetail('${escapeHTML(b.id)}', 'D')" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${normalizeReadBy(b.readBy).includes('D') ? 'bg-amber-500 text-stone-950 border-amber-400' : 'bg-stone-900 text-stone-300 border-stone-700 hover:bg-stone-800'}">
+            Daniel
+          </button>
+          <button type="button" onclick="toggleBookReaderInDetail('${escapeHTML(b.id)}', 'C')" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${normalizeReadBy(b.readBy).includes('C') ? 'bg-rose-500 text-stone-950 border-rose-400' : 'bg-stone-900 text-stone-300 border-stone-700 hover:bg-stone-800'}">
+            Claude
+          </button>
+        </div>
 
         <div class="flex flex-wrap gap-2 pt-2">
           <button type="button" onclick="closeDetailModal(); openBookModal('${escapeHTML(b.id)}')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-stone-950 text-xs font-semibold">Modifier</button>
