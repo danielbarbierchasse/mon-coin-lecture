@@ -1827,6 +1827,64 @@
       }
     }
 
+    async function handleCoverPaste(event) {
+      const items = event.clipboardData?.items;
+      const input = document.getElementById('bookCoverUrl');
+      if (items) {
+        for (const item of items) {
+          if (item.type && item.type.startsWith('image/')) {
+            event.preventDefault();
+            const file = item.getAsFile();
+            if (!file) return;
+            try {
+              const dataUrl = await compressImageFile(file);
+              if (input) input.value = dataUrl;
+              updateCoverPreview();
+              showToast('Image collée pour la jaquette');
+            } catch {
+              showToast('Impossible de coller cette image');
+            }
+            return;
+          }
+        }
+      }
+      setTimeout(() => updateCoverPreview(), 0);
+    }
+
+    async function pasteCoverFromClipboard() {
+      const input = document.getElementById('bookCoverUrl');
+      if (!navigator.clipboard) {
+        showToast('Maintiens appuyé dans le champ pour coller');
+        return;
+      }
+      try {
+        if (navigator.clipboard.read) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find((t) => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              const dataUrl = await compressImageFile(blob);
+              if (input) input.value = dataUrl;
+              updateCoverPreview();
+              showToast('Image collée pour la jaquette');
+              return;
+            }
+          }
+        }
+        const text = (await navigator.clipboard.readText()).trim();
+        if (text) {
+          if (input) input.value = text;
+          updateCoverPreview();
+          showToast('Lien collé pour la jaquette');
+        } else {
+          showToast('Presse-papiers vide');
+        }
+      } catch {
+        showToast('Utilise le collage natif dans le champ');
+      }
+    }
+
     async function pasteBackCoverFromClipboard() {
       if (!navigator.clipboard) {
         showToast('Maintiens appuyé dans le champ pour coller');
