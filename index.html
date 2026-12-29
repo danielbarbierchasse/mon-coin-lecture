@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mon Coin Lecture</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -80,6 +81,10 @@
         <p id="headerSubtitle" class="text-xs text-stone-400">Votre bibliothèque personnelle</p>
       </div>
       <div class="flex items-center gap-2">
+        <button id="syncQuickBtn" type="button" onclick="syncWithSupabase(true)" title="Synchroniser avec Supabase" class="px-2.5 h-10 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-stone-700/70 text-stone-200 flex items-center gap-1.5 text-xs font-medium transition">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+          <span id="syncLabel" class="hidden sm:inline">Synchro</span>
+        </button>
         <button type="button" onclick="openSettingsModal()" aria-label="Paramètres" class="w-10 h-10 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-stone-700/70 text-stone-200 flex items-center justify-center text-xl leading-none transition">
           ⚙
         </button>
@@ -371,6 +376,37 @@
           <input id="libAccountUrl" type="url" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700" />
         </div>
 
+        <!-- Connecteur Supabase -->
+        <div class="pt-3 border-t border-stone-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-amber-100">Synchronisation Supabase (Mac / Tablette / Téléphone)</p>
+            <span id="sbSessionBadge" class="text-[11px] text-stone-400">Déconnecté</span>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Project URL</label>
+            <input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">Publishable / anon key</label>
+            <input id="sbAnonKey" type="password" placeholder="eyJ... ou sb_publishable_..." class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="sbEmail" type="email" placeholder="E-mail du compte" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs" />
+            <input id="sbPassword" type="password" placeholder="Mot de passe" class="px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 text-xs" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveSupabaseConfigAndSignIn()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-medium text-white">
+              Connexion
+            </button>
+            <button type="button" onclick="signOutSupabase()" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs text-stone-200">
+              Déconnexion
+            </button>
+            <button type="button" onclick="syncWithSupabase(true)" class="px-3 py-1.5 rounded-xl bg-sky-800 hover:bg-sky-700 text-xs font-medium text-sky-100">
+              Synchroniser maintenant
+            </button>
+          </div>
+        </div>
+
         <div class="pt-3 border-t border-stone-800 space-y-2">
           <p class="text-xs font-medium text-amber-100">Sauvegarde des données (JSON)</p>
           <div class="flex flex-wrap items-center gap-2">
@@ -433,12 +469,19 @@
   <script>
     const STORAGE_KEY = 'mon_coin_lecture_books_v2';
     const SETTINGS_KEY = 'mon_coin_lecture_settings_v1';
+    const SUPABASE_CFG_KEY = 'mon_coin_lecture_supabase_v1';
 
     const DEFAULT_SETTINGS = {
       name: 'Bibliothèques Réseau Trente et +',
       portalUrl: 'https://www.trente-et-plus.fr/',
       searchUrl: '',
       accountUrl: 'https://www.trente-et-plus.fr/abonnements/mon-compte-lecteur'
+    };
+
+    const DEFAULT_SUPABASE_CFG = {
+      url: '',
+      anonKey: '',
+      email: ''
     };
 
     function createDemoBooks() {
@@ -465,7 +508,8 @@
           backCoverUrl: 'https://placehold.co/450x600/1b2029/cbd5e1?text=4e+de+couverture%0A%0A%C2%AB+Un+polar+glace+%C2%BB',
           rating: 4,
           favorite: true,
-          notes: 'Emprunté au réseau Trente et +. À rendre dans 5 jours.'
+          notes: 'Emprunté au réseau Trente et +. À rendre dans 5 jours.',
+          updatedAt: new Date().toISOString()
         }
       ];
     }
@@ -476,6 +520,11 @@
     let formBackCoverData = '';
     let detailShowBack = false;
     let librarySettings = { ...DEFAULT_SETTINGS };
+    let supabaseCfg = { ...DEFAULT_SUPABASE_CFG };
+    let supabaseClient = null;
+    let supabaseUser = null;
+    let realtimeChannel = null;
+    let isSyncing = false;
     let pendingDeleteId = null;
 
     const DB_NAME = 'mon_coin_lecture_db';
@@ -643,7 +692,8 @@
         backCoverText: String(raw.backCoverText || raw.backText || raw.fourthCoverText || '').trim(),
         rating: Number(raw.rating ?? raw.note ?? 0) || 0,
         favorite: Boolean(raw.favorite ?? raw.coupDeCoeur ?? raw.fav ?? false),
-        notes: String(raw.notes || raw.noteText || raw.comment || raw.resume || '').trim()
+        notes: String(raw.notes || raw.noteText || raw.comment || raw.resume || '').trim(),
+        updatedAt: String(raw.updatedAt || raw.updated_at || new Date().toISOString())
       };
     }
 
@@ -690,6 +740,7 @@
           }
           renderBooks();
           closeSettingsModal();
+          if (supabaseUser) await syncWithSupabase(false);
           showToast(saved
             ? `${books.length} livre(s) importé(s) et sauvegardé(s)`
             : `${books.length} livre(s) importé(s) (sauvegarde partielle)`);
@@ -753,6 +804,259 @@
 
     function saveBooks() {
       saveBooksAsync();
+    }
+
+    /* ---------------- Connecteur Supabase ---------------- */
+    function updateSyncUI(state, label) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      const badge = document.getElementById('sbSessionBadge');
+      if (dot) {
+        dot.className = 'w-2 h-2 rounded-full ' + (
+          state === 'ok' ? 'bg-emerald-400' :
+          state === 'sync' ? 'bg-sky-400 animate-pulse' :
+          state === 'err' ? 'bg-rose-400' : 'bg-stone-500'
+        );
+      }
+      if (lbl && label) lbl.textContent = label;
+      if (badge) {
+        badge.textContent = supabaseUser ? `Connecté (${supabaseUser.email || 'compte'})` : 'Déconnecté';
+        badge.className = 'text-[11px] ' + (supabaseUser ? 'text-emerald-300' : 'text-stone-400');
+      }
+    }
+
+    async function loadSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            supabaseCfg = { ...DEFAULT_SUPABASE_CFG, ...parsed };
+          }
+        }
+      } catch {}
+      const stored = await idbGet('supabaseCfg');
+      if (stored && typeof stored === 'object') {
+        supabaseCfg = { ...DEFAULT_SUPABASE_CFG, ...stored };
+      }
+      const urlEl = document.getElementById('sbUrl');
+      const keyEl = document.getElementById('sbAnonKey');
+      const emailEl = document.getElementById('sbEmail');
+      if (urlEl) urlEl.value = supabaseCfg.url || '';
+      if (keyEl) keyEl.value = supabaseCfg.anonKey || '';
+      if (emailEl) emailEl.value = supabaseCfg.email || '';
+    }
+
+    function saveSupabaseConfigLocal() {
+      const url = (document.getElementById('sbUrl')?.value || '').trim().replace(/\/+$/, '');
+      const anonKey = (document.getElementById('sbAnonKey')?.value || '').trim();
+      const email = (document.getElementById('sbEmail')?.value || '').trim();
+      supabaseCfg = { url, anonKey, email };
+      idbSet('supabaseCfg', supabaseCfg);
+      try { localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(supabaseCfg)); } catch {}
+    }
+
+    async function initSupabaseClient() {
+      if (!supabaseCfg.url || !supabaseCfg.anonKey || !window.supabase?.createClient) {
+        supabaseClient = null;
+        supabaseUser = null;
+        updateSyncUI('off', 'Synchro');
+        return;
+      }
+      supabaseClient = window.supabase.createClient(supabaseCfg.url, supabaseCfg.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true }
+      });
+
+      const { data } = await supabaseClient.auth.getSession();
+      supabaseUser = data?.session?.user || null;
+      if (supabaseUser) {
+        updateSyncUI('ok', 'Synchro OK');
+        subscribeRealtime();
+        await syncWithSupabase(false);
+      } else {
+        updateSyncUI('off', 'Synchro');
+      }
+
+      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        supabaseUser = session?.user || null;
+        if (supabaseUser) {
+          updateSyncUI('ok', 'Synchro OK');
+          subscribeRealtime();
+          await syncWithSupabase(false);
+        } else {
+          unsubscribeRealtime();
+          updateSyncUI('off', 'Synchro');
+        }
+      });
+    }
+
+    async function saveSupabaseConfigAndSignIn() {
+      saveSupabaseConfigLocal();
+      const email = (document.getElementById('sbEmail')?.value || '').trim();
+      const password = document.getElementById('sbPassword')?.value || '';
+      if (!supabaseCfg.url || !supabaseCfg.anonKey) {
+        showToast('Renseigne Project URL et clé anon');
+        return;
+      }
+      if (!email || !password) {
+        showToast('Saisis e-mail et mot de passe');
+        return;
+      }
+      supabaseClient = window.supabase.createClient(supabaseCfg.url, supabaseCfg.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true }
+      });
+      updateSyncUI('sync', 'Connexion...');
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        updateSyncUI('err', 'Erreur');
+        showToast('Connexion impossible : ' + error.message);
+        return;
+      }
+      supabaseUser = data?.user || null;
+      document.getElementById('sbPassword').value = '';
+      updateSyncUI('ok', 'Synchro OK');
+      subscribeRealtime();
+      await syncWithSupabase(true);
+      showToast('Connecté à Supabase');
+    }
+
+    async function signOutSupabase() {
+      unsubscribeRealtime();
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      supabaseUser = null;
+      updateSyncUI('off', 'Synchro');
+      showToast('Déconnecté de Supabase');
+    }
+
+    function unsubscribeRealtime() {
+      if (realtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+    }
+
+    function subscribeRealtime() {
+      unsubscribeRealtime();
+      if (!supabaseClient || !supabaseUser) return;
+      realtimeChannel = supabaseClient
+        .channel('books-realtime-' + supabaseUser.id)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'books',
+          filter: `user_id=eq.${supabaseUser.id}`
+        }, () => {
+          syncWithSupabase(false);
+        })
+        .subscribe();
+    }
+
+    async function upsertBookToSupabase(book) {
+      if (!supabaseClient || !supabaseUser || !book) return;
+      const updatedAt = book.updatedAt || new Date().toISOString();
+      const payload = {
+        id: book.id,
+        user_id: supabaseUser.id,
+        data: { ...book, updatedAt },
+        updated_at: updatedAt
+      };
+      const { error } = await supabaseClient.from('books').upsert(payload, { onConflict: 'id' });
+      if (error) {
+        updateSyncUI('err', 'Erreur');
+      } else {
+        updateSyncUI('ok', 'Synchro OK');
+      }
+    }
+
+    async function deleteBookFromSupabase(bookId) {
+      if (!supabaseClient || !supabaseUser || !bookId) return;
+      const { error } = await supabaseClient
+        .from('books')
+        .delete()
+        .eq('id', bookId)
+        .eq('user_id', supabaseUser.id);
+      if (error) updateSyncUI('err', 'Erreur');
+    }
+
+    async function syncWithSupabase(showFeedback = true) {
+      if (!supabaseClient || !supabaseUser) {
+        if (showFeedback) {
+          openSettingsModal();
+          showToast('Configure Supabase dans Paramètres');
+        }
+        return;
+      }
+      if (isSyncing) return;
+      isSyncing = true;
+      updateSyncUI('sync', 'Synchro...');
+      try {
+        const { data: remoteRows, error } = await supabaseClient
+          .from('books')
+          .select('id, data, updated_at')
+          .eq('user_id', supabaseUser.id);
+
+        if (error) throw error;
+
+        const remoteMap = new Map();
+        (remoteRows || []).forEach((row) => {
+          const normalized = normalizeImportedBook({ ...(row.data || {}), id: row.id, updatedAt: row.updated_at }, 0);
+          if (normalized) remoteMap.set(normalized.id, normalized);
+        });
+
+        const localMap = new Map();
+        books.forEach((b) => {
+          const normalized = normalizeImportedBook(b, 0);
+          if (normalized) localMap.set(normalized.id, normalized);
+        });
+
+        const merged = new Map();
+        const toPush = [];
+
+        const allIds = new Set([...remoteMap.keys(), ...localMap.keys()]);
+        for (const id of allIds) {
+          const loc = localMap.get(id);
+          const rem = remoteMap.get(id);
+          if (loc && !rem) {
+            merged.set(id, loc);
+            toPush.push(loc);
+          } else if (!loc && rem) {
+            merged.set(id, rem);
+          } else {
+            const tLoc = Date.parse(loc.updatedAt || 0) || 0;
+            const tRem = Date.parse(rem.updatedAt || 0) || 0;
+            if (tLoc > tRem + 1000) {
+              merged.set(id, loc);
+              toPush.push(loc);
+            } else {
+              merged.set(id, rem);
+            }
+          }
+        }
+
+        if (toPush.length) {
+          const rows = toPush.map((b) => ({
+            id: b.id,
+            user_id: supabaseUser.id,
+            data: b,
+            updated_at: b.updatedAt || new Date().toISOString()
+          }));
+          const { error: upErr } = await supabaseClient.from('books').upsert(rows, { onConflict: 'id' });
+          if (upErr) throw upErr;
+        }
+
+        books = Array.from(merged.values());
+        await saveBooksAsync();
+        renderBooks();
+        updateSyncUI('ok', 'Synchro OK');
+        if (showFeedback) showToast('Bibliothèque synchronisée');
+      } catch (err) {
+        updateSyncUI('err', 'Erreur');
+        if (showFeedback) showToast('Synchro échouée : ' + (err?.message || 'réseau'));
+      } finally {
+        isSyncing = false;
+      }
     }
 
     function setTab(tab) {
@@ -864,7 +1168,9 @@
       const b = books.find((x) => x.id === id);
       if (!b) return;
       b.status = 'read';
+      b.updatedAt = new Date().toISOString();
       try { saveBooks(); } catch {}
+      upsertBookToSupabase(b);
       renderBooks();
       showToast('Déplacé dans Bibliothèque');
     }
@@ -873,7 +1179,9 @@
       const b = books.find((x) => x.id === id);
       if (!b) return;
       b.status = b.status === 'read' ? 'reading' : 'read';
+      b.updatedAt = new Date().toISOString();
       try { saveBooks(); } catch {}
+      upsertBookToSupabase(b);
       renderBooks();
       showToast(b.status === 'read' ? 'Marqué lu (reste dans En cours jusqu’au rendu)' : 'Remis en cours');
     }
@@ -883,7 +1191,9 @@
       if (!b) return;
       b.returned = true;
       b.status = 'read';
+      b.updatedAt = new Date().toISOString();
       try { saveBooks(); } catch {}
+      upsertBookToSupabase(b);
       renderBooks();
       showToast('Rendu → Bibliothèque');
     }
@@ -1303,7 +1613,8 @@
         backCoverText: document.getElementById('bookBackCoverText').value.trim(),
         rating: formRating,
         favorite: document.getElementById('bookFavorite').checked,
-        notes: document.getElementById('bookNotes').value.trim()
+        notes: document.getElementById('bookNotes').value.trim(),
+        updatedAt: new Date().toISOString()
       };
 
       const idx = books.findIndex((b) => b.id === id);
@@ -1311,6 +1622,7 @@
       else books.unshift(entry);
 
       saveBooksAsync();
+      upsertBookToSupabase(entry);
       closeBookModal();
       renderBooks();
       showToast('Livre enregistré');
@@ -1338,8 +1650,10 @@
 
     function executePendingDelete() {
       if (!pendingDeleteId) return;
-      books = books.filter((b) => b.id !== pendingDeleteId);
+      const deletedId = pendingDeleteId;
+      books = books.filter((b) => b.id !== deletedId);
       saveBooksAsync();
+      deleteBookFromSupabase(deletedId);
       closeConfirmDeleteModal();
       closeDetailModal();
       closeBookModal();
@@ -1360,10 +1674,6 @@
       if (!b) return;
       detailShowBack = !detailShowBack;
       renderDetailModalContent(b);
-    }
-
-    function formatPlusQuery(value) {
-      return encodeURIComponent(String(value || '').trim()).replace(/%20/g, '+');
     }
 
     function renderDetailModalContent(b) {
@@ -1611,6 +1921,7 @@
         searchUrl: (document.getElementById('libSearchUrl')?.value || '').trim(),
         accountUrl: (document.getElementById('libAccountUrl')?.value || '').trim() || DEFAULT_SETTINGS.accountUrl
       };
+      saveSupabaseConfigLocal();
       idbSet('settings', librarySettings);
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(librarySettings)); } catch {}
       syncLibraryLinks();
@@ -1620,6 +1931,8 @@
 
     function openSettingsModal() {
       loadLibrarySettings();
+      loadSupabaseConfig();
+      updateSyncUI(supabaseUser ? 'ok' : 'off', supabaseUser ? 'Synchro OK' : 'Synchro');
       document.getElementById('settingsModal').classList.remove('hidden');
     }
 
@@ -1663,10 +1976,12 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       loadLibrarySettings();
+      await loadSupabaseConfig();
       initViewerTouchZoom();
       await loadBooks();
       setTab('reading');
       hideBootSplash();
+      await initSupabaseClient();
     });
   </script>
 </body>
