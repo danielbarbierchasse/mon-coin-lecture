@@ -108,6 +108,7 @@
         <option value="library">Bibliothèque</option>
         <option value="personal">Acheté / Perso</option>
         <option value="gift">Cadeau</option>
+        <option value="ebook">Ebook</option>
       </select>
     </div>
   </header>
@@ -203,6 +204,7 @@
               <option value="library">Bibliothèque</option>
               <option value="personal">Acheté / Perso</option>
               <option value="gift">Cadeau</option>
+              <option value="ebook">Ebook</option>
             </select>
           </div>
           <div>
@@ -928,6 +930,7 @@
       let source = String(raw.source || raw.origin || raw.origine || 'personal').toLowerCase();
       if (source.includes('biblio') || source === 'library' || source === 'emprunt') source = 'library';
       else if (source.includes('cadeau') || source === 'gift') source = 'gift';
+      else if (source.includes('ebook') || source.includes('e-book') || source.includes('numérique') || source.includes('numerique') || source.includes('kindle') || source.includes('kobo')) source = 'ebook';
       else source = 'personal';
 
       let status = String(raw.status || raw.statut || '').toLowerCase();
