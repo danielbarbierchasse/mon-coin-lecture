@@ -110,6 +110,11 @@
         <option value="gift">Cadeau</option>
         <option value="ebook">Ebook</option>
       </select>
+      <select id="readerFilter" onchange="renderBooks()" class="px-3 py-2 rounded-xl bg-stone-900/90 border border-stone-700/70 text-xs sm:text-sm text-stone-200">
+        <option value="all">Tous lecteurs</option>
+        <option value="D">Lu par Daniel</option>
+        <option value="C">Lu par Claude</option>
+      </select>
     </div>
   </header>
 
@@ -1394,14 +1399,21 @@
     function renderBooks() {
       const q = currentTab === 'library' ? (document.getElementById('searchInput').value || '').trim().toLowerCase() : '';
       const source = currentTab === 'library' ? document.getElementById('sourceFilter').value : 'all';
+      const reader = currentTab === 'library' ? (document.getElementById('readerFilter')?.value || 'all') : 'all';
       const grid = document.getElementById('booksGrid');
       const empty = document.getElementById('emptyState');
 
       const filtered = books.filter((b) => {
         if (!matchesTab(b, currentTab)) return false;
         if (source !== 'all' && b.source !== source) return false;
+        const readers = normalizeReadBy(b.readBy);
+        if (reader !== 'all' && !readers.includes(reader)) return false;
         if (!q) return true;
-        const hay = [b.title, b.author, b.isbn, (b.tags || []).join(' ')].join(' ').toLowerCase();
+        const readerNames = [
+          readers.includes('D') ? 'daniel' : '',
+          readers.includes('C') ? 'claude' : ''
+        ].join(' ');
+        const hay = [b.title, b.author, b.isbn, (b.tags || []).join(' '), readerNames].join(' ').toLowerCase();
         return hay.includes(q);
       });
 
@@ -1600,6 +1612,10 @@
     function renderReminderBanner() {
       const banner = document.getElementById('reminderBanner');
       if (!banner) return;
+      if (currentTab !== 'reading') {
+        banner.classList.add('hidden');
+        return;
+      }
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const activeLoans = books.filter((b) => b.source === 'library' && !b.returned && b.dueDate);
