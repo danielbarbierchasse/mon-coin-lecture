@@ -1886,6 +1886,15 @@
         }
       }
 
+      const plainText = (event.clipboardData?.getData('text/plain') || '').trim();
+      if (plainText && (plainText.startsWith('http://') || plainText.startsWith('https://') || plainText.startsWith('data:image/'))) {
+        event.preventDefault();
+        if (input) input.value = plainText;
+        updateCoverPreview();
+        showToast('Lien collé pour la jaquette');
+        return;
+      }
+
       setTimeout(() => updateCoverPreview(), 0);
     }
 
