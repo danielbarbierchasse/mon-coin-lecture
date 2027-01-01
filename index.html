@@ -1847,8 +1847,10 @@
     }
 
     async function handleCoverPaste(event) {
-      const items = event.clipboardData?.items;
       const input = document.getElementById('bookCoverUrl');
+      const items = event.clipboardData?.items;
+      const files = event.clipboardData?.files;
+
       if (items) {
         for (const item of items) {
           if (item.type && item.type.startsWith('image/')) {
@@ -1867,6 +1869,23 @@
           }
         }
       }
+
+      if (files && files.length > 0) {
+        const file = files[0];
+        if (file && file.type && file.type.startsWith('image/')) {
+          event.preventDefault();
+          try {
+            const dataUrl = await compressImageFile(file);
+            if (input) input.value = dataUrl;
+            updateCoverPreview();
+            showToast('Image collée pour la jaquette');
+          } catch {
+            showToast('Impossible de coller cette image');
+          }
+          return;
+        }
+      }
+
       setTimeout(() => updateCoverPreview(), 0);
     }
 
